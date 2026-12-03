@@ -11,8 +11,20 @@ import { primeiroNome } from "./modelos";
  * fica na fila; se tiver sucesso, a mensagem fica garantidamente registada.
  */
 
-export function urlApp(caminho = ""): string {
-  const base = (process.env.APP_URL ?? "").replace(/\/+$/, "");
+function normalizarBaseUrl(valor: string | null | undefined): string {
+  const bruto = (valor ?? "").trim().replace(/\/+$/, "");
+  if (!bruto) return "";
+  if (/^https?:\/\//i.test(bruto)) return bruto;
+  const proto = /^(localhost|127\.|\[::1\])/.test(bruto) ? "http" : "https";
+  return `${proto}://${bruto}`;
+}
+
+export function urlApp(caminho = "", baseUrl?: string | null): string {
+  const base =
+    normalizarBaseUrl(baseUrl) ||
+    normalizarBaseUrl(process.env.APP_URL) ||
+    normalizarBaseUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+    normalizarBaseUrl(process.env.VERCEL_URL);
   return base ? `${base}${caminho}` : caminho;
 }
 
@@ -121,7 +133,10 @@ export function origemLead(l: {
 }
 
 /** Notifica a equipa comercial de um novo lead qualificado. */
-export async function aoCriarLead(db: Cliente, { tenantId, leadId }: { tenantId: string; leadId: string }) {
+export async function aoCriarLead(
+  db: Cliente,
+  { tenantId, leadId, baseUrl }: { tenantId: string; leadId: string; baseUrl?: string | null },
+) {
   const cfg = await obterConfiguracao(db, tenantId);
   if (cfg.whatsappModo === "DESATIVADO" || cfg.numerosEquipaComercial.length === 0) return;
 
@@ -153,7 +168,7 @@ export async function aoCriarLead(db: Cliente, { tenantId, leadId }: { tenantId:
         turma,
         preco: formatKz(lead.precoApresentado),
         origem: origemLead(lead),
-        link: urlApp(`/leads?id=${lead.id}`),
+        link: urlApp(`/leads/${lead.id}`, baseUrl),
       },
     });
   }

@@ -8,6 +8,7 @@ import {
   urlBase,
 } from "@/lib/configuracoes";
 import { configEvolution, nomeInstanciaPadrao } from "@/lib/mensagens/config";
+import { urlApp } from "@/lib/mensagens/eventos";
 import { gerarSlugCentro } from "@/lib/superadmin-cliente";
 
 describe("configuracoes — funções puras", () => {
@@ -77,6 +78,32 @@ describe("configuracoes — funções puras", () => {
       else process.env.EVOLUTION_API_URL = prevUrl;
       if (prevKey === undefined) delete process.env.EVOLUTION_API_KEY;
       else process.env.EVOLUTION_API_KEY = prevKey;
+    }
+  });
+
+  it("urlApp gera sempre URL absoluto clicável usando baseUrl, APP_URL ou domínio Vercel", () => {
+    const prevApp = process.env.APP_URL;
+    const prevProd = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    const prevVercel = process.env.VERCEL_URL;
+    try {
+      delete process.env.APP_URL;
+      delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      delete process.env.VERCEL_URL;
+
+      expect(urlApp("/leads/abc", "https://academia.ao/")).toBe("https://academia.ao/leads/abc");
+
+      process.env.VERCEL_PROJECT_PRODUCTION_URL = "gestao-academia.vercel.app";
+      expect(urlApp("/leads/abc")).toBe("https://gestao-academia.vercel.app/leads/abc");
+
+      process.env.APP_URL = "https://app.academia.ao/";
+      expect(urlApp("/leads/abc")).toBe("https://app.academia.ao/leads/abc");
+    } finally {
+      if (prevApp === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = prevApp;
+      if (prevProd === undefined) delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      else process.env.VERCEL_PROJECT_PRODUCTION_URL = prevProd;
+      if (prevVercel === undefined) delete process.env.VERCEL_URL;
+      else process.env.VERCEL_URL = prevVercel;
     }
   });
 });

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { urlBase } from "@/lib/configuracoes";
 import { dbTenant, prisma } from "@/lib/db";
 import { extrairIp, hashIp, LIMITE_LEADS_POR_IP_HORA } from "@/lib/leads";
 import { comoCliente } from "@/lib/mensagens/config";
@@ -90,6 +91,11 @@ export async function submeterPreCadastro(
   }
 
   const h = await headers();
+  const baseUrl = urlBase(
+    process.env.APP_URL,
+    h.get("x-forwarded-host") ?? h.get("host"),
+    h.get("x-forwarded-proto"),
+  );
   const ipHash = hashIp(extrairIp(h.get("x-forwarded-for"), h.get("x-real-ip")));
   if (ipHash) {
     const recentes = await db.lead.count({
@@ -134,7 +140,7 @@ export async function submeterPreCadastro(
       select: { id: true },
     });
 
-    await aoCriarLead(comoCliente(tx), { tenantId: tenant.id, leadId: lead.id });
+    await aoCriarLead(comoCliente(tx), { tenantId: tenant.id, leadId: lead.id, baseUrl });
   });
 
   revalidatePath("/leads");

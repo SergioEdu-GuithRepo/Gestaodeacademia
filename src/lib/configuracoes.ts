@@ -107,7 +107,7 @@ export const VALORES_EXEMPLO: Record<string, string> = {
   turma: "EXC-2026-11 (início 03/11/2026)",
   preco: "75 000,00 Kz",
   origem: "Facebook / campanha-outubro",
-  link: "https://app.exemplo.ao/leads?id=…",
+  link: "https://app.exemplo.ao/leads/exemplo",
 };
 
 // ── Diversos ─────────────────────────────────────────────────────────────────

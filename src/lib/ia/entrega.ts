@@ -3,6 +3,7 @@ import { diaLocal } from "@/lib/datas";
 import { dbTenant, prisma } from "@/lib/db";
 import { obterConfiguracao } from "@/lib/mensagens/config";
 import { enfileirar } from "@/lib/mensagens/enfileirar";
+import { urlApp } from "@/lib/mensagens/eventos";
 import { decifrar } from "@/lib/segredos";
 import {
   construirEmailHtmlRelatorio,
@@ -155,10 +156,7 @@ export async function gerarEEntregarRelatorio(
   });
 
   const canal = opts.canalOverride ?? cfg.canalRelatorio;
-  const base =
-    opts.urlBaseApp?.replace(/\/+$/, "") ||
-    process.env.APP_BASE_URL?.replace(/\/+$/, "") ||
-    "";
+  const base = urlApp("", opts.urlBaseApp || process.env.APP_BASE_URL || null);
   const corpoEmailInicial = construirEmailHtmlRelatorio(titulo, metricas, seccoes);
 
   const criado = await db.relatorioIA.create({

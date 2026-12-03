@@ -10,11 +10,33 @@ export function TextoWhatsapp({ texto }: { texto: string }) {
   return <>{renderSegmentos(tokenizarWhatsapp(texto))}</>;
 }
 
+const REGEX_URL = /(https?:\/\/[^\s<]+)/g;
+
+function renderTextoComLinks(texto: string, chaveBase: number): ReactNode[] {
+  const partes = texto.split(REGEX_URL);
+  return partes.map((parte, idx) => {
+    if (/^https?:\/\//i.test(parte)) {
+      return (
+        <a
+          key={`${chaveBase}-${idx}`}
+          href={parte}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#027eb5] underline decoration-[#027eb5]/60 underline-offset-2 break-all hover:text-[#015d87]"
+        >
+          {parte}
+        </a>
+      );
+    }
+    return <Fragment key={`${chaveBase}-${idx}`}>{parte}</Fragment>;
+  });
+}
+
 function renderSegmentos(segs: Segmento[]): ReactNode[] {
   return segs.map((s, i) => {
     switch (s.tipo) {
       case "texto":
-        return <Fragment key={i}>{s.texto}</Fragment>;
+        return <Fragment key={i}>{renderTextoComLinks(s.texto, i)}</Fragment>;
       case "quebra":
         return <br key={i} />;
       case "negrito":
