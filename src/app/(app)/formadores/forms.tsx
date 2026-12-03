@@ -72,9 +72,9 @@ export function PrecoForm({ acao, formacoes }: { acao: Acao; formacoes: (Opcao &
   const { estado, pendente, ref, onSubmit } = useFormAcao(acao, { limparAoGuardar: true });
   const e = estado?.erros ?? {};
   return (
-    <form ref={ref} onSubmit={onSubmit} className="space-y-3 border-t border-slate-100 p-4">
+    <form ref={ref} onSubmit={onSubmit} className="space-y-3 border-t border-zinc-100 bg-[#FAF9F5]/50 p-5">
       <Mensagens estado={estado} />
-      <div className="grid gap-2 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
+      <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
         <Field label="Formação" htmlFor="preco-formacao" erro={e.formacaoId}>
           <Select id="preco-formacao" name="formacaoId" defaultValue="" required>
             <option value="" disabled>
@@ -94,7 +94,7 @@ export function PrecoForm({ acao, formacoes }: { acao: Acao; formacoes: (Opcao &
           {pendente ? "A guardar…" : "Guardar preço"}
         </Button>
       </div>
-      <p className="text-xs text-slate-500">Se a formação já tiver um preço específico, o valor é substituído.</p>
+      <p className="text-xs text-zinc-500">Se a formação já tiver um preço específico, o valor é substituído.</p>
     </form>
   );
 }
@@ -105,8 +105,8 @@ export function AvaliacaoForm({ acao, turmas, avaliador }: { acao: Acao; turmas:
   const { estado, pendente, ref, onSubmit } = useFormAcao(acao, { limparAoGuardar: true });
   const e = estado?.erros ?? {};
   return (
-    <form ref={ref} onSubmit={onSubmit} className="space-y-4 border-t border-slate-100 p-4">
-      <h3 className="font-medium text-slate-900">Nova avaliação</h3>
+    <form ref={ref} onSubmit={onSubmit} className="space-y-4 border-t border-zinc-100 bg-[#FAF9F5]/50 p-5">
+      <h3 className="text-sm font-bold text-zinc-900">Nova avaliação</h3>
       <Mensagens estado={estado} />
       {estado?.erros && <Alerta>Corrija os campos assinalados.</Alerta>}
 

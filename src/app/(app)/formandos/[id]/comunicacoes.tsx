@@ -15,7 +15,7 @@ export function EnviarMensagemForm({
   const { estado, pendente, ref, onSubmit } = useFormAcao(acao, { limparAoGuardar: true });
 
   return (
-    <form ref={ref} onSubmit={onSubmit} className="space-y-3 border-t border-slate-100 p-4">
+    <form ref={ref} onSubmit={onSubmit} className="space-y-3 border-t border-zinc-100 bg-[#FAF9F5]/60 p-5">
       {estado?.erro && <Alerta>{estado.erro}</Alerta>}
       {estado?.ok && <Alerta tipo="sucesso">{estado.ok}</Alerta>}
       <Field

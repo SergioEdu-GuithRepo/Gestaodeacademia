@@ -1,5 +1,6 @@
 "use client";
 
+import { Filter, Megaphone, MessageSquare } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { BolhaWhatsapp } from "@/components/bolha-whatsapp";
 import { useFormAcao } from "@/components/form-acao";
@@ -105,12 +106,20 @@ export function CampanhaForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6 p-4 sm:p-6" noValidate>
+    <form onSubmit={onSubmit} className="space-y-6 p-5 sm:p-7" noValidate>
       {estado?.erro && <Alerta>{estado.erro}</Alerta>}
 
       {/* Identificação e Regras de Desconto */}
-      <fieldset className="space-y-4">
-        <legend className="text-sm font-semibold text-slate-900">1. Identificação e Regras da Campanha</legend>
+      <fieldset className="space-y-4 rounded-3xl border border-zinc-200/80 bg-[#FAF9F5]/80 p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[#1C1D21] text-[#FBD34D]">
+            <Megaphone className="size-4" aria-hidden />
+          </div>
+          <div>
+            <legend className="text-sm font-bold text-zinc-900">1. Identificação e Regras da Campanha</legend>
+            <p className="text-xs text-zinc-500">Defina o nome, tipo de campanha, desconto e limites de validade ou orçamento.</p>
+          </div>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
@@ -241,12 +250,17 @@ export function CampanhaForm({
       </fieldset>
 
       {/* Segmentação de Destinatários */}
-      <fieldset className="space-y-4 border-t border-slate-100 pt-5">
-        <div>
-          <legend className="text-sm font-semibold text-slate-900">2. Segmentação de Formandos (para disparo WhatsApp)</legend>
-          <p className="text-xs text-slate-500">
-            Defina que formandos devem receber esta campanha por WhatsApp. Deixe em branco para abranger todos os formandos.
-          </p>
+      <fieldset className="space-y-4 rounded-3xl border border-zinc-200/80 bg-[#FAF9F5]/80 p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[#1C1D21] text-[#FBD34D]">
+            <Filter className="size-4" aria-hidden />
+          </div>
+          <div>
+            <legend className="text-sm font-bold text-zinc-900">2. Segmentação de Formandos (para disparo WhatsApp)</legend>
+            <p className="text-xs text-zinc-500">
+              Defina que formandos devem receber esta campanha por WhatsApp. Deixe em branco para abranger todos os formandos.
+            </p>
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -300,20 +314,28 @@ export function CampanhaForm({
       </fieldset>
 
       {/* Mensagem WhatsApp */}
-      <fieldset className="space-y-4 border-t border-slate-100 pt-5">
-        <legend className="text-sm font-semibold text-slate-900">3. Mensagem de WhatsApp da Campanha</legend>
+      <fieldset className="space-y-4 rounded-3xl border border-zinc-200/80 bg-[#FAF9F5]/80 p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[#1C1D21] text-[#FBD34D]">
+            <MessageSquare className="size-4" aria-hidden />
+          </div>
+          <div>
+            <legend className="text-sm font-bold text-zinc-900">3. Mensagem de WhatsApp da Campanha</legend>
+            <p className="text-xs text-zinc-500">Personalize o texto com variáveis dinâmicas e veja a pré-visualização ao vivo.</p>
+          </div>
+        </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-3">
             <div>
-              <p className="mb-1 text-xs text-slate-500">Variáveis disponíveis (clique para inserir):</p>
+              <p className="mb-1.5 text-xs font-medium text-zinc-500">Variáveis disponíveis (clique para inserir):</p>
               <div className="flex flex-wrap gap-1.5">
                 {VARIAVEIS_CAMPANHA.map((v) => (
                   <button
                     key={v}
                     type="button"
                     onClick={() => inserirVariavel(v)}
-                    className="min-h-8 rounded-full border border-slate-300 bg-white px-2.5 font-mono text-xs text-slate-700 hover:border-marca-400 hover:bg-marca-50"
+                    className="min-h-8 cursor-pointer rounded-full border border-zinc-200 bg-white px-2.5 font-mono text-xs font-medium text-zinc-800 transition-colors hover:border-[#1C1D21] hover:bg-[#FBD34D]/35"
                   >
                     {`{{${v}}}`}
                   </button>
@@ -336,22 +358,22 @@ export function CampanhaForm({
                 required
                 value={mensagemTexto}
                 onChange={(ev) => setMensagemTexto(ev.target.value)}
-                className="font-mono text-sm"
+                className="font-mono text-xs"
               />
             </Field>
           </div>
 
           <div>
-            <p className="mb-1 text-sm font-medium text-slate-700">Pré-visualização no WhatsApp</p>
+            <p className="mb-1.5 text-xs font-semibold text-zinc-600">Pré-visualização no WhatsApp</p>
             <BolhaWhatsapp texto={textoPreview} hora="09:00" />
-            <p className="mt-1 text-xs text-slate-500">
-              A campanha ficará imediatamente <strong>Ativa</strong> após guardar e poderá ser disparada por WhatsApp na página seguinte.
+            <p className="mt-2 text-xs text-zinc-500">
+              A campanha ficará imediatamente <strong className="text-zinc-800">Ativa</strong> após guardar e poderá ser disparada por WhatsApp na página seguinte.
             </p>
           </div>
         </div>
       </fieldset>
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-zinc-100 pt-4 sm:flex-row sm:justify-end">
         <LinkButton href="/campanhas" variante="secundario">
           Cancelar
         </LinkButton>

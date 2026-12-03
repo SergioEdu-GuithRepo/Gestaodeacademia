@@ -52,34 +52,35 @@ export default async function RegistarPagamentoPage({
 
   if (!mat) {
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-4xl">
         <PageHeader titulo="Registar pagamento" descricao={f.nome} />
         <Card>
           <CardHeader titulo="Escolha a matrícula" />
           {comDivida.length === 0 ? (
             <Vazio>
               Este formando não tem matrículas ativas com valores em dívida.{" "}
-              <Link href={`/formandos/${f.id}`} className="text-marca-700 hover:underline">
+              <Link href={`/formandos/${f.id}`} className="font-semibold text-[#1C1D21] underline underline-offset-2">
                 Voltar à ficha
               </Link>
             </Vazio>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <div className="space-y-2.5 p-5">
               {comDivida.map((m) => (
-                <li key={m.id}>
-                  <Link
-                    href={`/formandos/${f.id}/pagamento?matriculaId=${m.id}`}
-                    className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50"
-                  >
-                    <span>
-                      <span className="block font-medium">{m.turma.formacao.nome}</span>
-                      <span className="text-sm text-slate-500">Turma {m.turma.codigo}</span>
-                    </span>
-                    <span className="font-medium">{formatKz(m.resumo.divida)}</span>
-                  </Link>
-                </li>
+                <Link
+                  key={m.id}
+                  href={`/formandos/${f.id}/pagamento?matriculaId=${m.id}`}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-[#FAF9F5]/80 px-4 py-3.5 transition-colors hover:border-[#FBD34D] hover:bg-[#FBD34D]/15"
+                >
+                  <span>
+                    <span className="block font-semibold text-zinc-900">{m.turma.formacao.nome}</span>
+                    <span className="text-xs text-zinc-500">Turma {m.turma.codigo}</span>
+                  </span>
+                  <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-zinc-900 ring-1 ring-zinc-200/80">
+                    {formatKz(m.resumo.divida)}
+                  </span>
+                </Link>
               ))}
-            </ul>
+            </div>
           )}
         </Card>
       </div>
@@ -90,25 +91,25 @@ export default async function RegistarPagamentoPage({
   const valorSugerido = proxima ? proxima.valor - proxima.pago : mat.resumo.divida;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         titulo="Registar pagamento"
         descricao={`${f.nome} · ${mat.turma.formacao.nome} (${mat.turma.codigo})`}
       />
 
       <Card>
-        <div className="grid grid-cols-3 gap-3 border-b border-slate-100 px-4 py-3 text-sm">
-          <div>
-            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Total</div>
-            <div className="font-medium">{formatKz(mat.resumo.total)}</div>
+        <div className="grid gap-3 border-b border-zinc-100 p-5 sm:grid-cols-3">
+          <div className="rounded-2xl bg-[#FAF9F5] p-3.5 ring-1 ring-zinc-200/70">
+            <div className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Total contratado</div>
+            <div className="mt-1 text-lg font-bold text-zinc-900">{formatKz(mat.resumo.total)}</div>
           </div>
-          <div>
-            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Pago</div>
-            <div className="font-medium">{formatKz(mat.resumo.pago)}</div>
+          <div className="rounded-2xl bg-[#FAF9F5] p-3.5 ring-1 ring-zinc-200/70">
+            <div className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Já pago</div>
+            <div className="mt-1 text-lg font-bold text-emerald-700">{formatKz(mat.resumo.pago)}</div>
           </div>
-          <div>
-            <div className="text-xs font-medium tracking-wide text-slate-500 uppercase">Em dívida</div>
-            <div className={mat.resumo.parcelasEmAtraso > 0 ? "font-semibold text-red-600" : "font-semibold"}>
+          <div className="rounded-2xl bg-[#FAF9F5] p-3.5 ring-1 ring-zinc-200/70">
+            <div className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Em dívida</div>
+            <div className={`mt-1 text-lg font-bold ${mat.resumo.parcelasEmAtraso > 0 ? "text-red-600" : "text-zinc-900"}`}>
               {formatKz(mat.resumo.divida)}
             </div>
           </div>
@@ -123,7 +124,7 @@ export default async function RegistarPagamentoPage({
               <Th>Estado</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-zinc-100">
             {mat.parcelas.map((p) => {
               const e = estadoParcela(p, hoje);
               return (

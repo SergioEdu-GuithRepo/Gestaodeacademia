@@ -25,7 +25,7 @@ export function FormacaoForm({
   const { estado, pendente, ref, onSubmit } = useFormAcao(acao);
   const e = estado?.erros ?? {};
   return (
-    <form ref={ref} onSubmit={onSubmit} className="space-y-4 p-4">
+    <form ref={ref} onSubmit={onSubmit} className="space-y-5 p-5 sm:p-6">
       {estado?.erro && <Alerta>{estado.erro}</Alerta>}
       {estado?.ok && <Alerta tipo="sucesso">{estado.ok}</Alerta>}
       {estado?.erros && <Alerta>Corrija os campos assinalados.</Alerta>}
@@ -69,11 +69,12 @@ export function FormacaoForm({
       <Field label="Descrição" htmlFor="descricao" erro={e.descricao}>
         <Textarea id="descricao" name="descricao" rows={4} defaultValue={inicial?.descricao} />
       </Field>
-      <label className="flex min-h-10 items-center gap-2 text-sm">
-        <input type="checkbox" name="ativa" defaultChecked={inicial?.ativa ?? true} className="size-4 accent-marca-600" />
-        Formação ativa (disponível para novas turmas)
+      <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-zinc-200/80 bg-[#FAF9F5]/80 px-4 text-sm text-zinc-700 transition-colors hover:border-zinc-300">
+        <input type="checkbox" name="ativa" defaultChecked={inicial?.ativa ?? true} className="size-4 accent-[#1C1D21]" />
+        <span className="font-medium text-zinc-800">Formação ativa</span>
+        <span className="text-xs text-zinc-500">(disponível para novas turmas e catálogo público)</span>
       </label>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 border-t border-zinc-100 pt-4">
         <Button type="submit" disabled={pendente}>
           {pendente ? "A guardar…" : "Guardar"}
         </Button>

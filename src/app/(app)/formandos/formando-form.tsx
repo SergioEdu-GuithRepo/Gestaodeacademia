@@ -106,21 +106,21 @@ export function FormandoForm({
             ))}
           </Select>
         </Field>
-        <label className="flex min-h-10 items-center gap-3 rounded-lg border border-slate-200 px-3 sm:col-span-2">
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-zinc-200/80 bg-[#FAF9F5]/80 px-4 transition-colors hover:border-zinc-300 sm:col-span-2">
           <input
             type="checkbox"
             name="intencaoCompra"
             defaultChecked={valores?.intencaoCompra}
-            className="size-4 rounded border-slate-300 accent-marca-600"
+            className="size-4 rounded accent-[#1C1D21]"
           />
-          <span className="text-sm text-slate-700">Manifestou intenção de comprar uma formação</span>
+          <span className="text-sm font-medium text-zinc-800">Manifestou intenção de comprar uma formação</span>
         </label>
         <Field label="Notas" htmlFor="notas" erro={e.notas} className="sm:col-span-2">
           <Textarea id="notas" name="notas" rows={3} defaultValue={valores?.notas} />
         </Field>
       </div>
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-zinc-100 pt-4 sm:flex-row sm:justify-end">
         <LinkButton href={cancelarHref} variante="secundario">
           Cancelar
         </LinkButton>
