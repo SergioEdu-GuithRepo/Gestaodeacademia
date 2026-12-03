@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowUpRight, Layers, Plus, Star } from "lucide-react";
+import { Filter, Layers, Plus, Star } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
+import { PastaCard } from "@/components/pasta-card";
 import { Badge, Button, Card, CardHeader, Input, LinkButton, Select, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { formatNota, mediasAvaliacoes } from "@/lib/avaliacoes";
@@ -33,7 +34,7 @@ export default async function FormadoresPage({ searchParams }: { searchParams: S
   const q = param(sp.q);
   const area = param(sp.area);
   const competencia = param(sp.competencia);
-  const estado = param(sp.estado); // "" | "ativos" | "inativos"
+  const estado = param(sp.estado);
 
   const where: Prisma.FormadorWhereInput = {};
   if (q) where.nome = { contains: q, mode: "insensitive" };
@@ -69,26 +70,22 @@ export default async function FormadoresPage({ searchParams }: { searchParams: S
   const totalCompetencias = grupos.reduce((acc, g) => acc + g.competencias.length, 0);
   const todasAvaliacoes = formadores.flatMap((f) => f.avaliacoes);
   const mediaEquipa = mediasAvaliacoes(todasAvaliacoes);
-
-  const somaBase = Math.max(1, totalAtivos + areas.length + totalCompetencias);
-  const pctAtivos = Math.max(25, Math.round((totalAtivos * 100) / somaBase));
-  const pctAreas = Math.max(20, Math.round((areas.length * 100) / somaBase));
-  const pctComp = Math.max(15, 100 - pctAtivos - pctAreas);
+  const pctAtivos = formadores.length > 0 ? Math.round((totalAtivos * 100) / formadores.length) : 0;
 
   return (
     <div className="space-y-6">
       {/* Cabeçalho Editorial */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900">Corpo Docente</h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Equipa de formadores, competências técnicas, valores/hora e avaliações de desempenho
+          <p className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+            Equipa Pedagógica · Pastas de Formadores
           </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">Corpo Docente</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
             href="#areas-competencias"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-zinc-800 shadow-2xs transition-colors hover:bg-zinc-50"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-zinc-800 shadow-2xs ring-1 ring-zinc-200/80 transition-colors hover:bg-zinc-50"
           >
             <Layers className="size-3.5 text-zinc-500" aria-hidden /> Áreas e competências
           </a>
@@ -100,229 +97,196 @@ export default async function FormadoresPage({ searchParams }: { searchParams: S
         </div>
       </div>
 
-      {/* Bloco de Métrica Editorial + 3 Pílulas Proporcionais */}
-      <div className="rounded-3xl bg-white p-6 shadow-[0_2px_20px_-4px_rgba(28,29,33,0.05)]">
-        <div className="flex flex-wrap items-baseline justify-between gap-4">
-          <div>
-            <div className="text-xs font-medium text-zinc-400">Formadores ativos / Total na equipa</div>
-            <div className="mt-1 flex flex-wrap items-baseline gap-2">
-              <span className="text-3xl font-light tracking-tight text-zinc-900 sm:text-4xl">
-                {totalAtivos} {totalAtivos === 1 ? "ativo" : "ativos"}
-              </span>
-              <span className="text-2xl font-light text-zinc-300">/</span>
-              <span className="text-2xl font-normal tracking-tight text-zinc-600 sm:text-3xl">
-                {formadores.length} registado(s)
-              </span>
-            </div>
-          </div>
-
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF9F5] px-3.5 py-1.5 text-xs font-semibold text-zinc-800 ring-1 ring-zinc-200/80">
-            <Star className="size-3.5 fill-[#FBD34D] text-[#E5A900]" aria-hidden />
-            Avaliação média da equipa:{" "}
-            <strong>{mediaEquipa.geral !== null ? `${formatNota(mediaEquipa.geral)} / 5` : "—"}</strong>
-          </span>
-        </div>
-
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div style={{ flex: pctAtivos }} className="min-w-[140px]">
-            <div className="mb-1.5 flex items-center justify-between text-xs text-zinc-500">
-              <span>Formadores ativos</span>
-              <span className="font-semibold text-zinc-800">{totalAtivos} docente(s)</span>
-            </div>
-            <div className="flex h-11 items-center justify-between rounded-2xl bg-[#FBD34D] px-4 text-xs font-bold text-[#1C1D21]">
-              <span>Disponíveis</span>
-              <span>{pctAtivos}%</span>
-            </div>
-          </div>
-
-          <div style={{ flex: pctAreas }} className="min-w-[140px]">
-            <div className="mb-1.5 flex items-center justify-between text-xs text-zinc-500">
-              <span>Áreas de formação</span>
-              <span className="font-semibold text-zinc-800">{areas.length} área(s)</span>
-            </div>
-            <div className="flex h-11 items-center justify-between rounded-2xl bg-[#1C1D21] px-4 text-xs font-semibold text-white">
-              <span>Domínios</span>
-              <span>{pctAreas}%</span>
-            </div>
-          </div>
-
-          <div style={{ flex: pctComp }} className="min-w-[130px]">
-            <div className="mb-1.5 flex items-center justify-between text-xs text-zinc-500">
-              <span>Competências</span>
-              <span className="font-semibold text-zinc-700">{totalCompetencias} valência(s)</span>
-            </div>
-            <div className="bg-hatched flex h-11 items-center justify-between rounded-2xl border border-zinc-300 px-3.5 text-xs font-bold text-zinc-800">
-              <span>Valências</span>
-              <span>{pctComp}%</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filtros de Pesquisa */}
-      <Card className="p-5">
-        <form method="get" className="grid grid-cols-2 gap-3 lg:grid-cols-[1fr_13rem_14rem_10rem_auto] lg:items-end">
-          <label className="col-span-2 space-y-1 text-sm lg:col-span-1">
-            <span className="block text-xs font-semibold text-zinc-600">Pesquisar formador</span>
-            <Input type="search" name="q" defaultValue={q} placeholder="Nome do formador…" />
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="block text-xs font-semibold text-zinc-600">Área</span>
-            <Select name="area" defaultValue={area}>
-              <option value="">Todas as áreas</option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nome}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="block text-xs font-semibold text-zinc-600">Competência</span>
-            <Select name="competencia" defaultValue={competencia}>
-              <option value="">Todas as competências</option>
-              {grupos.map((g) => (
-                <optgroup key={g.area} label={g.area}>
-                  {g.competencias.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nome}
+      {/* Layout Workspace com Pastas de Formadores + Inspetor Lateral Direito */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_290px]">
+        <div className="min-w-0 space-y-6">
+          {/* Filtros de Pesquisa */}
+          <Card className="p-4 sm:p-5">
+            <form method="get" className="grid grid-cols-2 gap-3 lg:grid-cols-[1fr_11rem_12rem_9rem_auto] lg:items-end">
+              <label className="col-span-2 space-y-1 text-sm lg:col-span-1">
+                <span className="block text-xs font-medium text-zinc-500">Pesquisar formador</span>
+                <Input type="search" name="q" defaultValue={q} placeholder="Nome do formador…" />
+              </label>
+              <label className="space-y-1 text-sm">
+                <span className="block text-xs font-medium text-zinc-500">Área</span>
+                <Select name="area" defaultValue={area}>
+                  <option value="">Todas</option>
+                  {areas.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nome}
                     </option>
                   ))}
-                </optgroup>
-              ))}
-            </Select>
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="block text-xs font-semibold text-zinc-600">Estado</span>
-            <Select name="estado" defaultValue={estado}>
-              <option value="">Todos</option>
-              <option value="ativos">Ativos</option>
-              <option value="inativos">Inativos</option>
-            </Select>
-          </label>
-          <div className="col-span-2 flex gap-2 self-end lg:col-span-1">
-            <Button type="submit" variante="secundario" className="flex-1">
-              Filtrar
-            </Button>
-            {filtrado && (
-              <LinkButton href="/formadores" variante="fantasma">
-                Limpar
-              </LinkButton>
+                </Select>
+              </label>
+              <label className="space-y-1 text-sm">
+                <span className="block text-xs font-medium text-zinc-500">Competência</span>
+                <Select name="competencia" defaultValue={competencia}>
+                  <option value="">Todas</option>
+                  {grupos.map((g) => (
+                    <optgroup key={g.area} label={g.area}>
+                      {g.competencias.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.nome}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </Select>
+              </label>
+              <label className="space-y-1 text-sm">
+                <span className="block text-xs font-medium text-zinc-500">Estado</span>
+                <Select name="estado" defaultValue={estado}>
+                  <option value="">Todos</option>
+                  <option value="ativos">Ativos</option>
+                  <option value="inativos">Inativos</option>
+                </Select>
+              </label>
+              <div className="col-span-2 flex gap-2 self-end lg:col-span-1">
+                <Button type="submit" variante="secundario" className="flex-1">
+                  <Filter className="size-3.5" aria-hidden /> Filtrar
+                </Button>
+                {filtrado && (
+                  <LinkButton href="/formadores" variante="fantasma">
+                    Limpar
+                  </LinkButton>
+                )}
+              </div>
+            </form>
+          </Card>
+
+          {/* Grelha de Pastas de Formadores */}
+          {formadores.length === 0 ? (
+            <Card>
+              <Vazio>
+                {filtrado ? "Nenhum formador corresponde aos filtros." : "Ainda não há formadores registados."}
+              </Vazio>
+            </Card>
+          ) : (
+            <GrelhaProgressiva
+              passo={9}
+              labelItem="formadores"
+              className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {formadores.map((f, idx) => {
+                const m = mediasAvaliacoes(f.avaliacoes);
+                const pctNota = m.geral !== null ? Math.min(100, Math.round((m.geral / 5) * 100)) : undefined;
+                const listaComp = f.competencias.map((c) => c.nome).join(" · ");
+                const listaAreas = f.areas.map((a) => a.nome).join(" · ") || "Sem área atribuída";
+                const taxaBase = f.precoHoraTecnica ?? f.precoHoraComportamental;
+
+                return (
+                  <PastaCard
+                    key={f.id}
+                    href={`/formadores/${f.id}`}
+                    variante={idx === 0 && f.ativo && !filtrado ? "ouro" : "perola"}
+                    inativo={!f.ativo}
+                    etiquetaTopo={f.ativo ? "Docente Ativo" : "Inativo"}
+                    badgeDireita={
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-bold text-[#1C1D21] shadow-2xs">
+                        <Star
+                          className={`size-3 ${m.geral !== null ? "fill-[#FBD34D] text-[#E5A900]" : "text-zinc-300"}`}
+                          aria-hidden
+                        />
+                        {m.geral !== null ? formatNota(m.geral) : "—"}
+                      </span>
+                    }
+                    previewPapel={listaComp || `${f._count.sessoes} aula(s) atribuídas · ${listaAreas}`}
+                    avatares={[iniciais(f.nome)]}
+                    titulo={f.nome}
+                    subtitulo={`${listaAreas} · ${f._count.sessoes} aula(s)`}
+                    progressoPct={pctNota}
+                    rodapeEsquerda={
+                      <span>{m.total > 0 ? `${m.total} avaliação(ões)` : "Sem avaliações"}</span>
+                    }
+                    rodapeDireita={taxaBase ? `${formatKz(taxaBase)}/h` : "Ver ficha →"}
+                  />
+                );
+              })}
+            </GrelhaProgressiva>
+          )}
+        </div>
+
+        {/* Painel Inspetor Direito ("Info") */}
+        <aside className="space-y-4">
+          <div className="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-[0_2px_20px_-4px_rgba(28,29,33,0.05)]">
+            <div className="flex items-center justify-between border-b border-dotted border-zinc-200 pb-3">
+              <h2 className="text-sm font-bold text-[#1C1D21]">Resumo Docente</h2>
+              <span className="rounded-full bg-[#FAF9F5] px-2.5 py-0.5 text-[11px] font-semibold text-zinc-600">
+                Info
+              </span>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <div className="rounded-2xl border border-zinc-200/70 bg-[#FAF9F5]/80 p-3.5">
+                <div className="flex items-center justify-between text-xs text-zinc-500">
+                  <span>Formadores Ativos</span>
+                  <span className="font-semibold text-[#1C1D21]">{pctAtivos}%</span>
+                </div>
+                <div className="mt-1 text-xl font-bold tracking-tight text-[#1C1D21]">
+                  {totalAtivos} <span className="text-xs font-normal text-zinc-400">de {formadores.length}</span>
+                </div>
+                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200/80">
+                  <div className="h-full rounded-full bg-[#FBD34D]" style={{ width: `${Math.max(4, pctAtivos)}%` }} />
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-zinc-200/70 bg-[#1C1D21] p-3.5 text-white">
+                <div className="text-[11px] font-medium text-zinc-400">Avaliação Média da Equipa</div>
+                <div className="mt-1 flex items-center gap-1.5 text-lg font-extrabold text-[#FBD34D]">
+                  <Star className="size-4 fill-current" aria-hidden />
+                  {mediaEquipa.geral !== null ? `${formatNota(mediaEquipa.geral)} / 5` : "Sem notas"}
+                </div>
+                <div className="mt-0.5 text-[11px] text-zinc-300">{todasAvaliacoes.length} avaliação(ões)</div>
+              </div>
+            </div>
+
+            {/* Propriedades */}
+            <div className="mt-5 space-y-2.5 border-t border-dotted border-zinc-200 pt-4 text-xs">
+              <div className="font-bold text-[#1C1D21]">Propriedades</div>
+              <div className="flex items-baseline">
+                <span className="text-zinc-400">Áreas de domínio</span>
+                <span className="leader-dots" />
+                <span className="font-semibold text-[#1C1D21]">{areas.length}</span>
+              </div>
+              <div className="flex items-baseline">
+                <span className="text-zinc-400">Competências</span>
+                <span className="leader-dots" />
+                <span className="font-semibold text-[#1C1D21]">{totalCompetencias}</span>
+              </div>
+            </div>
+
+            {/* Etiquetas rápidas por Área */}
+            {areas.length > 0 && (
+              <div className="mt-5 space-y-2 border-t border-dotted border-zinc-200 pt-4">
+                <div className="text-xs font-bold text-[#1C1D21]">Filtrar por área</div>
+                <div className="flex flex-wrap gap-1.5">
+                  <Link
+                    href="/formadores"
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                      !area ? "bg-[#1C1D21] text-[#FBD34D]" : "bg-[#FAF9F5] text-zinc-600 hover:bg-zinc-200/70"
+                    }`}
+                  >
+                    • Todas
+                  </Link>
+                  {areas.slice(0, 6).map((a) => (
+                    <Link
+                      key={a.id}
+                      href={`/formadores?area=${a.id}`}
+                      className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                        area === a.id
+                          ? "bg-[#FBD34D] text-[#1C1D21]"
+                          : "bg-[#FAF9F5] text-zinc-700 hover:bg-[#FBD34D]/40"
+                      }`}
+                    >
+                      • {a.nome}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
-        </form>
-      </Card>
-
-      {/* Grelha Progressiva de Formadores (10 em 10) */}
-      {formadores.length === 0 ? (
-        <Card>
-          <Vazio>{filtrado ? "Nenhum formador corresponde aos filtros." : "Ainda não há formadores registados."}</Vazio>
-        </Card>
-      ) : (
-        <GrelhaProgressiva
-          passo={10}
-          labelItem="formadores"
-          className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {formadores.map((f) => {
-            const m = mediasAvaliacoes(f.avaliacoes);
-            const pctNota = m.geral !== null ? Math.min(100, Math.round((m.geral / 5) * 100)) : 0;
-
-            return (
-              <Link
-                key={f.id}
-                href={`/formadores/${f.id}`}
-                className="group flex flex-col justify-between rounded-3xl bg-white p-6 shadow-[0_2px_20px_-4px_rgba(28,29,33,0.05)] transition-all hover:-translate-y-0.5 hover:ring-2 hover:ring-[#FBD34D]"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#1C1D21] text-sm font-bold text-[#FBD34D]">
-                        {iniciais(f.nome)}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="truncate text-base font-bold text-zinc-900">{f.nome}</h3>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                          {f.ativo ? <Badge cor="verde">Ativo</Badge> : <Badge cor="cinza">Inativo</Badge>}
-                          <span className="text-[11px] text-zinc-400">{f._count.sessoes} aula(s)</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FAF9F5] px-2.5 py-1 text-xs font-bold text-zinc-800 ring-1 ring-zinc-200/80">
-                      <Star
-                        className={`size-3.5 ${m.geral !== null ? "fill-[#FBD34D] text-[#E5A900]" : "text-zinc-300"}`}
-                        aria-hidden
-                      />
-                      {m.geral !== null ? `${formatNota(m.geral)}` : "—"}
-                    </span>
-                  </div>
-
-                  {/* Áreas e competências */}
-                  <div className="mt-4 space-y-2">
-                    {f.areas.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {f.areas.map((a) => (
-                          <Badge key={a.id} cor="azul">
-                            {a.nome}
-                          </Badge>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-xs text-zinc-400">Sem área atribuída</div>
-                    )}
-                    {f.competencias.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
-                        {f.competencias.map((c) => (
-                          <span
-                            key={c.id}
-                            className="rounded-lg bg-[#FAF9F5] px-2 py-0.5 text-[11px] font-medium text-zinc-700 ring-1 ring-zinc-200/70"
-                          >
-                            {c.nome}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Barra Bicolor de Avaliação */}
-                  <div className="mt-4 space-y-1">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-zinc-400">Avaliação ({m.total} registo(s))</span>
-                      <span className="font-semibold text-zinc-700">
-                        {m.geral !== null ? `${formatNota(m.geral)} / 5` : "Sem avaliações"}
-                      </span>
-                    </div>
-                    <div className="flex h-1.5 overflow-hidden rounded-full bg-zinc-100">
-                      <div className="bg-[#FBD34D]" style={{ width: `${pctNota}%` }} />
-                      <div className="bg-[#1C1D21]" style={{ width: `${Math.max(0, 100 - pctNota)}%` }} />
-                    </div>
-                  </div>
-
-                  {/* Valores/hora */}
-                  <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-2xl bg-[#FAF9F5] p-3 text-xs">
-                    <div>
-                      <div className="text-[11px] text-zinc-400">Comportamental</div>
-                      <div className="mt-0.5 font-bold text-zinc-900">{formatKz(f.precoHoraComportamental)}/h</div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] text-zinc-400">Técnica</div>
-                      <div className="mt-0.5 font-bold text-zinc-900">{formatKz(f.precoHoraTecnica)}/h</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3.5 text-xs font-semibold text-zinc-800">
-                  <span>Abrir ficha, preços e avaliações</span>
-                  <span className="flex size-7 items-center justify-center rounded-full bg-[#FAF9F5] text-zinc-700 transition-colors group-hover:bg-[#FBD34D] group-hover:text-[#1C1D21]">
-                    <ArrowUpRight className="size-3.5" aria-hidden />
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
-        </GrelhaProgressiva>
-      )}
+        </aside>
+      </div>
 
       {/* Secção de Áreas e Competências */}
       <Card id="areas-competencias" className="scroll-mt-20">
@@ -350,7 +314,7 @@ export default async function FormadoresPage({ searchParams }: { searchParams: S
                         g.competencias.map((c) => (
                           <span
                             key={c.id}
-                            className="rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-zinc-200/80"
+                            className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-zinc-200/80"
                           >
                             {c.nome}
                           </span>
@@ -371,7 +335,7 @@ export default async function FormadoresPage({ searchParams }: { searchParams: S
                       {g.competencias.map((c) => (
                         <span
                           key={c.id}
-                          className="rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-zinc-200/80"
+                          className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-zinc-200/80"
                         >
                           {c.nome}
                         </span>

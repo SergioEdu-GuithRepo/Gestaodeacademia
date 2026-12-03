@@ -1,6 +1,7 @@
 import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
+import { PastaCaixa } from "@/components/pasta-card";
 import { Badge, Card, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { formatKz } from "@/lib/money";
@@ -213,24 +214,26 @@ export default async function PortaisHubPage({ searchParams }: Props) {
               <Vazio>Nenhum formador encontrado.</Vazio>
             </Card>
           ) : (
-            <GrelhaProgressiva passo={10} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <GrelhaProgressiva passo={9} labelItem="formadores" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {formadores.map((f, idx) => {
                 const totalSessoes = f.sessoes.length;
                 const realizadas = f.sessoes.filter((s) => s.estado === "REALIZADA").length;
                 const pctRealizadas = totalSessoes > 0 ? Math.round((realizadas / totalSessoes) * 100) : 0;
 
                 return (
-                  <div
+                  <PastaCaixa
                     key={f.id}
-                    className="flex flex-col justify-between rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-[0_2px_20px_-4px_rgba(28,29,33,0.05)] transition-all hover:border-zinc-300"
+                    variante={idx === 0 && f.ativo ? "ouro" : "perola"}
+                    inativo={!f.ativo}
+                    previewPapel={`Portal do Formador · ${realizadas}/${totalSessoes} aula(s) realizadas`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-3">
                           <div
                             className={cn(
-                              "flex size-11 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                              idx % 2 === 0 ? "bg-[#1C1D21] text-[#FBD34D]" : "bg-[#FBD34D] text-[#1C1D21]",
+                              "flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                              "bg-[#1C1D21] text-[#FBD34D]",
                             )}
                           >
                             {iniciais(f.nome)}
@@ -238,7 +241,7 @@ export default async function PortaisHubPage({ searchParams }: Props) {
                           <div className="min-w-0">
                             <Link
                               href={`/formadores/${f.id}`}
-                              className="block truncate font-semibold text-[#1C1D21] hover:underline"
+                              className="block truncate font-bold text-[#1C1D21] hover:underline"
                             >
                               {f.nome}
                             </Link>
@@ -250,7 +253,7 @@ export default async function PortaisHubPage({ searchParams }: Props) {
                         {f.ativo ? <Badge cor="verde">Ativo</Badge> : <Badge cor="cinza">Inativo</Badge>}
                       </div>
 
-                      <div className="mt-4 rounded-2xl bg-[#FAF9F5] p-3">
+                      <div className="mt-4 rounded-2xl bg-white/80 p-3 ring-1 ring-zinc-200/70">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-zinc-500">
                             Aulas: <strong className="text-[#1C1D21]">{realizadas}/{totalSessoes}</strong>
@@ -266,17 +269,11 @@ export default async function PortaisHubPage({ searchParams }: Props) {
                             </strong>
                           </span>
                         </div>
-                        <div className="mt-2 flex h-2 w-full gap-1 overflow-hidden rounded-full bg-[#ECEAE2]">
+                        <div className="mt-2 flex h-1.5 w-full gap-1 overflow-hidden rounded-full bg-zinc-200/80">
                           {pctRealizadas > 0 && (
                             <div
-                              className="h-full rounded-full bg-[#FBD34D]"
-                              style={{ width: `${pctRealizadas}%` }}
-                            />
-                          )}
-                          {pctRealizadas < 100 && (
-                            <div
                               className="h-full rounded-full bg-[#1C1D21]"
-                              style={{ width: `${100 - pctRealizadas}%` }}
+                              style={{ width: `${pctRealizadas}%` }}
                             />
                           )}
                         </div>
@@ -303,10 +300,10 @@ export default async function PortaisHubPage({ searchParams }: Props) {
                           compacto
                         />
                       ) : (
-                        <span className="text-xs text-zinc-400">Formador inativo (portal suspenso)</span>
+                        <span className="text-xs text-zinc-500">Formador inativo (portal suspenso)</span>
                       )}
                     </div>
-                  </div>
+                  </PastaCaixa>
                 );
               })}
             </GrelhaProgressiva>
@@ -331,39 +328,35 @@ export default async function PortaisHubPage({ searchParams }: Props) {
               <Vazio>Nenhum formando encontrado.</Vazio>
             </Card>
           ) : (
-            <GrelhaProgressiva passo={10} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <GrelhaProgressiva passo={9} labelItem="formandos" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {formandos.map((f, idx) => (
-                <div
+                <PastaCaixa
                   key={f.id}
-                  className="flex flex-col justify-between rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-[0_2px_20px_-4px_rgba(28,29,33,0.05)] transition-all hover:border-zinc-300"
+                  variante={idx === 0 ? "ouro" : "perola"}
+                  previewPapel={`Portal do Formando · ${f.profissao || `${f._count.matriculas} matrícula(s)`}`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div
-                          className={cn(
-                            "flex size-11 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                            idx % 2 === 0 ? "bg-[#FBD34D] text-[#1C1D21]" : "bg-[#1C1D21] text-white",
-                          )}
-                        >
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#1C1D21] text-xs font-bold text-[#FBD34D]">
                           {iniciais(f.nome)}
                         </div>
                         <div className="min-w-0">
                           <Link
                             href={`/formandos/${f.id}`}
-                            className="block truncate font-semibold text-[#1C1D21] hover:underline"
+                            className="block truncate font-bold text-[#1C1D21] hover:underline"
                           >
                             {f.nome}
                           </Link>
                           <div className="truncate text-xs text-zinc-500">{f.whatsapp}</div>
                         </div>
                       </div>
-                      <Badge cor={f._count.matriculas > 0 ? "amarelo" : "cinza"}>
+                      <Badge cor={f._count.matriculas > 0 ? "verde" : "cinza"}>
                         {f._count.matriculas} matr.
                       </Badge>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between rounded-2xl bg-[#FAF9F5] px-3.5 py-2.5 text-xs">
+                    <div className="mt-4 flex items-center justify-between rounded-2xl bg-white/80 px-3.5 py-2.5 text-xs ring-1 ring-zinc-200/70">
                       <span className="truncate text-zinc-500">
                         {f.profissao ? (
                           <strong className="font-medium text-[#1C1D21]">{f.profissao}</strong>
@@ -390,7 +383,7 @@ export default async function PortaisHubPage({ searchParams }: Props) {
                       compacto
                     />
                   </div>
-                </div>
+                </PastaCaixa>
               ))}
             </GrelhaProgressiva>
           )}

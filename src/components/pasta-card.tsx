@@ -247,3 +247,91 @@ export function PastaCard({
     </Link>
   );
 }
+
+/**
+ * Variante em contentor `<div>` da PastaCard para cartões que contêm botões ou
+ * ligações interativas no interior (ex.: hub de Portais com copiar/WhatsApp).
+ */
+export function PastaCaixa({
+  previewPapel,
+  variante = "perola",
+  inativo = false,
+  className,
+  children,
+}: {
+  previewPapel?: string;
+  variante?: VariantePasta;
+  inativo?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  const isOuro = variante === "ouro";
+  const isCarvao = variante === "carvao";
+
+  const corAba = isOuro
+    ? "bg-[#EAB308]"
+    : isCarvao
+      ? "bg-[#141519]"
+      : "bg-[#E7E4DA] group-hover:bg-[#EAB308]";
+
+  const corCostas = isOuro
+    ? "bg-[#F5C52B]"
+    : isCarvao
+      ? "bg-[#181A20]"
+      : "bg-[#EAE7DE] group-hover:bg-[#F5C52B]";
+
+  const corBolso = isOuro
+    ? "bg-gradient-to-b from-[#FDE68A] via-[#FBD34D] to-[#F3C12C] border-amber-200/80 text-[#1C1D21]"
+    : isCarvao
+      ? "bg-gradient-to-b from-[#25272F] to-[#17181D] border-white/10 text-white"
+      : "bg-gradient-to-b from-[#FFFFFF] via-[#FAF9F5] to-[#F2EFE7] border-white/95 text-[#1C1D21] group-hover:border-[#FBD34D]/60";
+
+  return (
+    <div
+      className={cn(
+        "group relative pt-3.5 transition-transform duration-300 ease-out hover:-translate-y-0.5",
+        inativo && "opacity-75",
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          "absolute top-0 left-0 h-6 w-28 rounded-t-[16px] rounded-br-[6px] transition-colors duration-300",
+          corAba,
+        )}
+        aria-hidden
+      />
+
+      <div
+        className={cn(
+          "relative rounded-[24px] rounded-tl-none pt-3 shadow-[0_6px_22px_-10px_rgba(28,29,33,0.14)] transition-all duration-300 group-hover:shadow-[0_16px_32px_-14px_rgba(28,29,33,0.2)]",
+          corCostas,
+        )}
+      >
+        <div
+          className="mx-5 h-2 rounded-t-xl bg-white/65 transition-transform duration-300 group-hover:-translate-y-0.5"
+          aria-hidden
+        />
+        <div className="mx-3.5 -mb-3 min-h-[26px] rounded-t-2xl border border-zinc-200/70 bg-white px-3.5 pt-2 pb-4 shadow-2xs transition-transform duration-300 ease-out group-hover:-translate-y-1">
+          {previewPapel ? (
+            <p className="truncate text-[11px] font-medium text-zinc-500">{previewPapel}</p>
+          ) : (
+            <div className="flex items-center gap-1.5 pt-0.5" aria-hidden>
+              <span className="h-1.5 w-16 rounded-full bg-zinc-200/80" />
+              <span className="h-1.5 w-8 rounded-full bg-zinc-100" />
+            </div>
+          )}
+        </div>
+
+        <div
+          className={cn(
+            "relative flex flex-col justify-between rounded-[22px] border p-5 transition-all duration-300",
+            corBolso,
+          )}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
