@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
 import { BadgeEstadoMensagem } from "@/components/estado-mensagem";
 import { TbodyProgressivo } from "@/components/lista-progressiva";
+import { ModuloBloqueado } from "@/components/modulo-bloqueado";
 import { Button, Card, Input, LinkButton, Select, Tabela, Td, Th, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { NOMES_ESTADO_MENSAGEM, truncar } from "@/lib/configuracoes";
@@ -45,6 +46,15 @@ function inicioDia(iso: string): Date | null {
 
 export default async function MensagensPage({ searchParams }: { searchParams: Promise<Filtros> }) {
   const { user, db } = await exigir("mensagens:ver");
+  if (!user.tenant.moduloWhatsapp) {
+    return (
+      <ModuloBloqueado
+        modulo="whatsapp"
+        nomeCentro={user.tenant.nome}
+        planoAtual={user.tenant.plano}
+      />
+    );
+  }
   const sp = await searchParams;
   const podeGerir = pode(user.perfil, "mensagens:gerir");
   const eAdmin = pode(user.perfil, "configuracoes:editar");

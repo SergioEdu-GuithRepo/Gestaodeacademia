@@ -160,6 +160,10 @@ export async function dispararCampanhaWhatsapp(
 ): Promise<EstadoForm> {
   void _fd;
   const { user, db } = await exigir("campanhas:editar");
+  const modCamp = verificarModuloAtivo(user.tenant, "campanhas");
+  if (!modCamp.permitido) return { erro: modCamp.erro };
+  const modWpp = verificarModuloAtivo(user.tenant, "whatsapp");
+  if (!modWpp.permitido) return { erro: modWpp.erro };
 
   const campanha = await db.campanha.findFirst({
     where: { id: campanhaId },
@@ -270,6 +274,8 @@ export async function repetirCampanhaNoutroMes(
   fd: FormData,
 ): Promise<EstadoForm> {
   const { user, db } = await exigir("campanhas:editar");
+  const mod = verificarModuloAtivo(user.tenant, "campanhas");
+  if (!mod.permitido) return { erro: mod.erro };
 
   const original = await db.campanha.findFirst({ where: { id: campanhaId } });
   if (!original) return { erro: "Campanha original não encontrada." };
@@ -322,7 +328,9 @@ export async function alterarEstadoCampanha(
   _fd: FormData,
 ): Promise<EstadoForm> {
   void _fd;
-  const { db } = await exigir("campanhas:editar");
+  const { user, db } = await exigir("campanhas:editar");
+  const mod = verificarModuloAtivo(user.tenant, "campanhas");
+  if (!mod.permitido) return { erro: mod.erro };
 
   const existente = await db.campanha.findFirst({ where: { id: campanhaId }, select: { id: true } });
   if (!existente) return { erro: "Campanha não encontrada." };

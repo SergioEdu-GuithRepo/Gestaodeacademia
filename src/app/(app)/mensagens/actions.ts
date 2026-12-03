@@ -16,7 +16,8 @@ function revalidar(id?: string) {
 }
 
 export async function tentarDeNovo(id: string): Promise<void> {
-  const { db } = await exigir("mensagens:gerir");
+  const { user, db } = await exigir("mensagens:gerir");
+  if (!user.tenant.moduloWhatsapp) return;
   await db.mensagem.updateMany({
     where: { id, estado: "FALHADA" },
     data: { estado: "PENDENTE", tentativas: 0, proximaTentativa: new Date(), erro: null },
@@ -25,7 +26,8 @@ export async function tentarDeNovo(id: string): Promise<void> {
 }
 
 export async function tentarDeNovoTodas(): Promise<void> {
-  const { db } = await exigir("mensagens:gerir");
+  const { user, db } = await exigir("mensagens:gerir");
+  if (!user.tenant.moduloWhatsapp) return;
   await db.mensagem.updateMany({
     where: { estado: "FALHADA" },
     data: { estado: "PENDENTE", tentativas: 0, proximaTentativa: new Date(), erro: null },
@@ -34,7 +36,8 @@ export async function tentarDeNovoTodas(): Promise<void> {
 }
 
 export async function cancelarMensagem(id: string): Promise<void> {
-  const { db } = await exigir("mensagens:gerir");
+  const { user, db } = await exigir("mensagens:gerir");
+  if (!user.tenant.moduloWhatsapp) return;
   await db.mensagem.updateMany({ where: { id, estado: "PENDENTE" }, data: { estado: "CANCELADA" } });
   revalidar(id);
 }

@@ -1,3 +1,4 @@
+import { ModuloBloqueado } from "@/components/modulo-bloqueado";
 import { Card, PageHeader } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { obterSobraOperacionalMesAtual } from "../segmento";
@@ -7,6 +8,15 @@ export const metadata = { title: "Nova campanha" };
 
 export default async function NovaCampanhaPage() {
   const { user, db } = await exigir("campanhas:editar");
+  if (!user.tenant.moduloCampanhas) {
+    return (
+      <ModuloBloqueado
+        modulo="campanhas"
+        nomeCentro={user.tenant.nome}
+        planoAtual={user.tenant.plano}
+      />
+    );
+  }
 
   const [formacoes, margemMes] = await Promise.all([
     db.formacao.findMany({

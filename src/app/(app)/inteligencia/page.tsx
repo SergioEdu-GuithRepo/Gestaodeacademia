@@ -4,13 +4,13 @@ import {
   ArrowUpRight,
   CalendarClock,
   DoorOpen,
-  Lock,
   MessageCircle,
   Repeat,
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
+import { ModuloBloqueado } from "@/components/modulo-bloqueado";
 import { PastaCard } from "@/components/pasta-card";
 import { Badge, Card, CardHeader, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
@@ -54,22 +54,11 @@ export default async function InteligenciaPage({
 
   if (!user.tenant.moduloIa) {
     return (
-      <div className="mx-auto max-w-2xl py-10">
-        <Card className="p-8 text-center">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#1C1D21] text-[#FBD34D]">
-            <Lock className="size-6" aria-hidden />
-          </div>
-          <h1 className="mt-4 text-xl font-bold text-[#1C1D21]">Módulo CRM Avançado &amp; Relatórios IA</h1>
-          <p className="mt-2 text-sm leading-relaxed text-zinc-600">
-            Os relatórios executivos automáticos por Inteligência Artificial (Claude) e alertas imediatos de
-            inadimplência estão disponíveis no plano <strong>Direção &amp; IA</strong>.
-          </p>
-          <p className="mt-3 text-xs text-zinc-500">
-            Contacte a administração da plataforma para ativar este módulo no plano de{" "}
-            <strong>{user.tenant.nome}</strong>.
-          </p>
-        </Card>
-      </div>
+      <ModuloBloqueado
+        modulo="ia"
+        nomeCentro={user.tenant.nome}
+        planoAtual={user.tenant.plano}
+      />
     );
   }
 

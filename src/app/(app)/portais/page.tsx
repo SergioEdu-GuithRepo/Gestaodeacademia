@@ -1,6 +1,7 @@
 import { ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
+import { ModuloBloqueado } from "@/components/modulo-bloqueado";
 import { PastaCaixa } from "@/components/pasta-card";
 import { Badge, Card, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
@@ -24,6 +25,15 @@ function iniciais(nome: string): string {
 
 export default async function PortaisHubPage({ searchParams }: Props) {
   const { user, db } = await exigir("painel:ver");
+  if (!user.tenant.moduloPortais) {
+    return (
+      <ModuloBloqueado
+        modulo="portais"
+        nomeCentro={user.tenant.nome}
+        planoAtual={user.tenant.plano}
+      />
+    );
+  }
   const { q = "", tipo = "todos" } = await searchParams;
   const termo = q.trim();
 

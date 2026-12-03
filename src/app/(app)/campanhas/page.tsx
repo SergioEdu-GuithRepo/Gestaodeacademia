@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
+import { ModuloBloqueado } from "@/components/modulo-bloqueado";
 import { PastaCard } from "@/components/pasta-card";
 import { Badge, Card, LinkButton, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
@@ -17,6 +18,15 @@ export const metadata = { title: "Campanhas" };
 
 export default async function CampanhasPage() {
   const { user, db } = await exigir("campanhas:ver");
+  if (!user.tenant.moduloCampanhas) {
+    return (
+      <ModuloBloqueado
+        modulo="campanhas"
+        nomeCentro={user.tenant.nome}
+        planoAtual={user.tenant.plano}
+      />
+    );
+  }
   const podeEditar = pode(user.perfil, "campanhas:editar");
   const agora = new Date();
 

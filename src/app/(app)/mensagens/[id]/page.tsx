@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BolhaWhatsapp } from "@/components/bolha-whatsapp";
 import { BadgeEstadoMensagem } from "@/components/estado-mensagem";
+import { ModuloBloqueado } from "@/components/modulo-bloqueado";
 import { Alerta, Card, CardHeader, LinkButton } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { formatDataHora, formatHora } from "@/lib/datas";
@@ -16,6 +17,15 @@ export const metadata = { title: "Detalhe da mensagem" };
 export default async function DetalheMensagemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user, db } = await exigir("mensagens:ver");
+  if (!user.tenant.moduloWhatsapp) {
+    return (
+      <ModuloBloqueado
+        modulo="whatsapp"
+        nomeCentro={user.tenant.nome}
+        planoAtual={user.tenant.plano}
+      />
+    );
+  }
   const podeGerir = pode(user.perfil, "mensagens:gerir");
 
   const m = await db.mensagem.findFirst({

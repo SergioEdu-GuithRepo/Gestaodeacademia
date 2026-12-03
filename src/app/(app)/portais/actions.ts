@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { exigir } from "@/lib/auth";
 import { comoCliente } from "@/lib/mensagens/config";
 import { enfileirar } from "@/lib/mensagens/enfileirar";
+import { verificarModuloAtivo } from "@/lib/planos";
 
 export async function enviarLinkPortalAction(
   tipo: "formador" | "formando",
@@ -12,6 +13,10 @@ export async function enviarLinkPortalAction(
   origin: string,
 ): Promise<{ ok?: string; erro?: string }> {
   const { user, db } = await exigir(tipo === "formador" ? "formadores:ver" : "formandos:ver");
+  const modPortais = verificarModuloAtivo(user.tenant, "portais");
+  if (!modPortais.permitido) return { erro: modPortais.erro };
+  const modWpp = verificarModuloAtivo(user.tenant, "whatsapp");
+  if (!modWpp.permitido) return { erro: modWpp.erro };
   const base = (origin || process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
 
   if (tipo === "formador") {
@@ -81,7 +86,9 @@ export async function regenerarTokenPortalAction(
   tipo: "formador" | "formando",
   id: string,
 ): Promise<{ ok?: string; erro?: string }> {
-  const { db } = await exigir(tipo === "formador" ? "formadores:ver" : "formandos:ver");
+  const { user, db } = await exigir(tipo === "formador" ? "formadores:ver" : "formandos:ver");
+  const modPortais = verificarModuloAtivo(user.tenant, "portais");
+  if (!modPortais.permitido) return { erro: modPortais.erro };
   const novoToken = randomBytes(16).toString("base64url");
 
   if (tipo === "formador") {

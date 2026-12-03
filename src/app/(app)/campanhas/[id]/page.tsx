@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BolhaWhatsapp } from "@/components/bolha-whatsapp";
 import { BadgeEstadoMensagem } from "@/components/estado-mensagem";
 import { TbodyProgressivo } from "@/components/lista-progressiva";
+import { ModuloBloqueado } from "@/components/modulo-bloqueado";
 import { Alerta, Badge, Card, CardHeader, LinkButton, Tabela, Td, Th, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { dataSimples, diaLocal, formatData, formatDataHora, hojeLocal } from "@/lib/datas";
@@ -35,6 +36,15 @@ function iniciais(nome: string): string {
 export default async function DetalheCampanhaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user, db } = await exigir("campanhas:ver");
+  if (!user.tenant.moduloCampanhas) {
+    return (
+      <ModuloBloqueado
+        modulo="campanhas"
+        nomeCentro={user.tenant.nome}
+        planoAtual={user.tenant.plano}
+      />
+    );
+  }
   const podeEditar = pode(user.perfil, "campanhas:editar");
 
   const campanha = await db.campanha.findFirst({
