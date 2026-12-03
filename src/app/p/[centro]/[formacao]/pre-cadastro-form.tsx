@@ -39,7 +39,7 @@ export function PreCadastroForm({
   const e = estado?.erros ?? {};
 
   return (
-    <form ref={ref} onSubmit={onSubmit} className="space-y-5">
+    <form ref={ref} onSubmit={onSubmit} className="space-y-6">
       {estado?.erro && <Alerta>{estado.erro}</Alerta>}
 
       {/* Honeypot invisível para bots */}
@@ -58,51 +58,65 @@ export function PreCadastroForm({
       {referrer && <input type="hidden" name="referrer" value={referrer} />}
 
       {/* Escolha da turma */}
-      <fieldset className="space-y-2.5">
+      <fieldset className="space-y-3">
         <legend className="text-xs font-bold tracking-wider text-zinc-500 uppercase">
           {turmas.length > 1 ? "1. Escolha a turma e as datas" : "Turma e calendário"}
         </legend>
-        {turmas.map((t) => (
-          <label
-            key={t.id}
-            className="flex cursor-pointer items-start gap-3.5 rounded-2xl border border-zinc-200/90 bg-[#FAF9F5] p-4 transition-all duration-200 hover:border-zinc-300 has-checked:border-[#1C1D21] has-checked:bg-white has-checked:shadow-sm"
-          >
-            <input
-              type="radio"
-              name="turmaId"
-              value={t.id}
-              checked={turma?.id === t.id}
-              onChange={() => setTurmaId(t.id)}
-              className="mt-1 size-4 shrink-0 accent-[#1C1D21]"
-            />
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1C1D21]">
-                  <CalendarDays className="size-4 text-zinc-500" aria-hidden />
-                  Turma {t.codigo} · {t.textoDatas}
-                </span>
-                <span className="rounded-full bg-[#FBD34D] px-3 py-0.5 text-xs font-extrabold text-[#1C1D21]">
-                  {t.precoFormatado}
-                </span>
+        {turmas.map((t) => {
+          const selecionada = turma?.id === t.id;
+          return (
+            <label
+              key={t.id}
+              className={`flex cursor-pointer items-start gap-3.5 rounded-2xl border p-4 transition-all duration-200 ${
+                selecionada
+                  ? "border-[#FBD34D] bg-[#FBD34D]/12 shadow-xs ring-2 ring-[#FBD34D]/40"
+                  : "border-zinc-200/90 bg-[#FAF9F5] hover:border-zinc-300"
+              }`}
+            >
+              <input
+                type="radio"
+                name="turmaId"
+                value={t.id}
+                checked={selecionada}
+                onChange={() => setTurmaId(t.id)}
+                className="mt-1 size-4 shrink-0 accent-[#1C1D21]"
+              />
+              <div className="min-w-0 flex-1 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1C1D21]">
+                      <CalendarDays className="size-4 text-zinc-500" aria-hidden />
+                      Turma {t.codigo}
+                    </div>
+                    <div className="mt-0.5 text-xs font-medium text-zinc-500">{t.textoDatas}</div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {t.vagasRestantes !== null && (
+                      <Badge cor={t.vagasRestantes > 0 ? "verde" : "amarelo"}>
+                        {t.vagasRestantes > 0 ? `${t.vagasRestantes} vaga(s)` : "Últimas vagas"}
+                      </Badge>
+                    )}
+                    <span className="rounded-full bg-[#1C1D21] px-3 py-1 text-xs font-extrabold text-[#FBD34D]">
+                      {t.precoFormatado}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {t.horariosResumo.map((h, i) => (
+                    <span
+                      key={i}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-white/90 px-2.5 py-1.5 text-[11px] font-medium text-zinc-700 ring-1 ring-zinc-200/80"
+                    >
+                      <Clock className="size-3 shrink-0 text-zinc-400" aria-hidden />
+                      <span className="truncate">{h}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-600">
-                {t.horariosResumo.map((h, i) => (
-                  <span
-                    key={i}
-                    className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 ring-1 ring-zinc-200/80"
-                  >
-                    <Clock className="size-3 text-zinc-400" aria-hidden /> {h}
-                  </span>
-                ))}
-                {t.vagasRestantes !== null && (
-                  <Badge cor={t.vagasRestantes > 0 ? "verde" : "amarelo"}>
-                    {t.vagasRestantes > 0 ? `${t.vagasRestantes} vaga(s)` : "Últimas vagas"}
-                  </Badge>
-                )}
-              </div>
-            </div>
-          </label>
-        ))}
+            </label>
+          );
+        })}
         {e.turmaId && <p className="text-xs font-medium text-[#B42318]">{e.turmaId}</p>}
       </fieldset>
 
@@ -129,7 +143,7 @@ export function PreCadastroForm({
 
       {/* Qualificação obrigatória: aceitação explícita de preço e datas */}
       {turma && (
-        <div className="space-y-3 rounded-2xl border border-zinc-200/90 bg-[#FAF9F5] p-4">
+        <div className="space-y-3 rounded-2xl border border-zinc-200/90 bg-[#FAF9F5] p-4 sm:p-5">
           <div className="flex items-center justify-between border-b border-dotted border-zinc-200 pb-2">
             <p className="text-xs font-bold tracking-wider text-[#1C1D21] uppercase">
               Confirmação de Condições
@@ -165,7 +179,7 @@ export function PreCadastroForm({
         </div>
       )}
 
-      <Button type="submit" disabled={pendente} className="min-h-11 w-full text-sm font-semibold">
+      <Button type="submit" disabled={pendente} className="min-h-12 w-full text-sm font-bold shadow-sm">
         <CheckCircle2 className="size-4 text-[#FBD34D]" aria-hidden />
         {pendente ? "A enviar pré-cadastro…" : "Confirmar pré-cadastro e receber contacto no WhatsApp"}
       </Button>

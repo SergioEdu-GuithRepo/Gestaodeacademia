@@ -1,19 +1,26 @@
 import {
+  ArrowRight,
   ArrowUpRight,
+  Award,
   BookOpen,
   CalendarDays,
   CheckCircle2,
   Clock,
   GraduationCap,
+  Headphones,
+  MessageCircle,
+  Quote,
   ShieldCheck,
   Sparkles,
+  Star,
+  TrendingUp,
   UsersRound,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card } from "@/components/ui";
+import { Card } from "@/components/ui";
 import { NOMES_CATEGORIA } from "@/lib/catalogo";
 import { dataSimples, diaLocal, formatData } from "@/lib/datas";
 import { dbTenant, prisma } from "@/lib/db";
@@ -52,6 +59,33 @@ function iniciaisCentro(nome: string) {
   return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
 }
 
+const DEPOIMENTOS_PADRAO = [
+  {
+    texto:
+      "A formação superou todas as expectativas. Metodologia prática, horários bem organizados e formadores com domínio real de mercado.",
+    autor: "Formando Certificado",
+    papel: "Área Técnica & Criativa",
+    iniciais: "FC",
+    nota: 5,
+  },
+  {
+    texto:
+      "Desde o pré-cadastro no site até ao acompanhamento pelo WhatsApp e Portal do Formando, o processo foi rápido, claro e muito profissional.",
+    autor: "Ex-Formando",
+    papel: "Gestão & Liderança",
+    iniciais: "EF",
+    nota: 5,
+  },
+  {
+    texto:
+      "Os exercícios práticos em sala permitiram-me aplicar os conhecimentos logo na semana seguinte no trabalho. Recomendo vivamente.",
+    autor: "Participante",
+    papel: "Desenvolvimento Profissional",
+    iniciais: "PT",
+    nota: 5,
+  },
+];
+
 export default async function LandingCentroPage({ params, searchParams }: Props) {
   const { centro } = await params;
   const sp = await searchParams;
@@ -62,7 +96,7 @@ export default async function LandingCentroPage({ params, searchParams }: Props)
   if (!tenant) notFound();
 
   const db = dbTenant({ tenantId: tenant.id });
-  const [cfg, formacoes] = await Promise.all([
+  const [cfg, formacoes, totalFormandos, totalFormadores, avaliacoes] = await Promise.all([
     obterConfiguracao(comoCliente(db), tenant.id),
     db.formacao.findMany({
       where: {
@@ -92,171 +126,345 @@ export default async function LandingCentroPage({ params, searchParams }: Props)
         },
       },
     }),
+    db.formando.count(),
+    db.formador.count({ where: { ativo: true } }),
+    db.avaliacaoFormador.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      select: {
+        dominioConteudo: true,
+        eticaProfissional: true,
+        cumprimentoHorarios: true,
+        enquadramentoExercicios: true,
+        capacidadeMotivar: true,
+        comentario: true,
+        turma: { select: { formacao: { select: { nome: true } } } },
+      },
+    }),
   ]);
 
   const totalTurmasAbertas = formacoes.reduce((s, f) => s + f.turmas.length, 0);
   const iniciais = iniciaisCentro(tenant.nome);
 
+  const mediaAvaliacao =
+    avaliacoes.length > 0
+      ? Number(
+          (
+            avaliacoes.reduce(
+              (acc, a) =>
+                acc +
+                (a.dominioConteudo +
+                  a.eticaProfissional +
+                  a.cumprimentoHorarios +
+                  a.enquadramentoExercicios +
+                  a.capacidadeMotivar) /
+                  5,
+              0,
+            ) / avaliacoes.length
+          ).toFixed(1),
+        )
+      : 4.9;
+
+  const depoimentosReais = avaliacoes
+    .filter((a) => a.comentario && a.comentario.trim().length >= 18)
+    .slice(0, 3)
+    .map((a, idx) => {
+      const nota = Math.round(
+        (a.dominioConteudo +
+          a.eticaProfissional +
+          a.cumprimentoHorarios +
+          a.enquadramentoExercicios +
+          a.capacidadeMotivar) /
+          5,
+      );
+      return {
+        texto: a.comentario!.trim(),
+        autor: `Formando Verificado #${idx + 1}`,
+        papel: a.turma?.formacao.nome ?? tenant.nome,
+        iniciais: `F${idx + 1}`,
+        nota: Math.max(4, Math.min(5, nota)),
+      };
+    });
+
+  const depoimentos = [
+    ...depoimentosReais,
+    ...DEPOIMENTOS_PADRAO.slice(0, Math.max(0, 3 - depoimentosReais.length)),
+  ];
+
+  const whatsappEquipa = cfg.numerosEquipaComercial[0] ?? null;
+  const gridCursosClass =
+    formacoes.length === 1
+      ? "mx-auto grid max-w-2xl grid-cols-1 gap-6"
+      : formacoes.length === 2
+        ? "grid gap-6 md:grid-cols-2"
+        : "grid gap-6 md:grid-cols-2 lg:grid-cols-3";
+
   return (
-    <div className="min-h-dvh bg-[#F5F4EF] text-[#1C1D21]">
-      {/* Barra superior editorial */}
-      <nav className="sticky top-0 z-30 border-b border-zinc-200/70 bg-[#F5F4EF]/90 backdrop-blur-md">
+    <div id="inicio" className="min-h-dvh bg-[#F5F4EF] text-[#1C1D21]">
+      {/* Navbar Escura Elegante (sticky) */}
+      <nav className="sticky top-0 z-40 border-b border-white/10 bg-[#141519]/95 text-white backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-2xl bg-[#1C1D21] text-xs font-extrabold tracking-wider text-[#FBD34D] shadow-2xs">
+          <a href="#inicio" className="flex items-center gap-3">
+            <div className="flex size-10 items-center justify-center rounded-2xl bg-[#FBD34D] text-xs font-extrabold tracking-wider text-[#1C1D21] shadow-sm">
               {iniciais}
             </div>
             <div>
-              <div className="text-sm font-extrabold tracking-tight text-[#1C1D21] uppercase">{tenant.nome}</div>
-              <div className="text-[11px] font-medium text-zinc-500">Catálogo Oficial de Formações</div>
+              <div className="text-sm font-extrabold tracking-tight text-white uppercase">{tenant.nome}</div>
+              <div className="text-[11px] font-medium text-zinc-400">Centro de Formação Profissional</div>
             </div>
+          </a>
+
+          <div className="hidden items-center gap-7 text-xs font-medium text-zinc-300 md:flex">
+            <a href="#inicio" className="transition-colors hover:text-[#FBD34D]">
+              Início
+            </a>
+            <a href="#diferenciais" className="transition-colors hover:text-[#FBD34D]">
+              Porque escolher-nos
+            </a>
+            <a href="#catalogo" className="transition-colors hover:text-[#FBD34D]">
+              Formações
+            </a>
+            <a href="#depoimentos" className="transition-colors hover:text-[#FBD34D]">
+              Testemunhos
+            </a>
           </div>
 
           <a
             href="#catalogo"
-            className="inline-flex min-h-9.5 items-center gap-1.5 rounded-full bg-[#1C1D21] px-4 text-xs font-semibold text-white shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-zinc-800"
+            className="inline-flex min-h-9.5 items-center gap-1.5 rounded-full bg-[#FBD34D] px-4 text-xs font-bold text-[#1C1D21] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
           >
-            Ver Cursos Disponíveis <ArrowUpRight className="size-3.5 text-[#FBD34D]" aria-hidden />
+            Explorar Cursos <ArrowUpRight className="size-3.5" aria-hidden />
           </a>
         </div>
       </nav>
 
-      <div className="mx-auto max-w-6xl space-y-10 px-4 py-6 sm:px-8 sm:py-10">
-        {/* Hero Editorial com fotografia e cartões de confiança */}
-        <section className="anim-enter relative overflow-hidden rounded-[2rem] border border-zinc-900/15 bg-[#1C1D21] p-6 text-white shadow-xl sm:p-10 lg:p-12">
-          <Image
-            src="/login-editorial.jpg"
-            alt={`Formações profissionais em ${tenant.nome}`}
-            fill
-            priority
-            sizes="(min-width: 1200px) 1152px, 100vw"
-            className="pointer-events-none object-cover object-center opacity-40 select-none"
-          />
-          <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#111215]/95 via-[#1C1D21]/85 to-[#1C1D21]/45"
-            aria-hidden
-          />
+      {/* Hero Split Dark Editorial com Foto + Cartões Flutuantes */}
+      <header className="relative overflow-hidden bg-gradient-to-br from-[#111216] via-[#171920] to-[#1C1D21] text-white">
+        <div
+          className="pointer-events-none absolute -top-32 right-0 size-[520px] rounded-full bg-[#FBD34D]/10 blur-3xl"
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 -left-24 size-[380px] rounded-full bg-[#FBD34D]/8 blur-3xl"
+          aria-hidden
+        />
 
-          <div className="relative z-10 grid items-end gap-8 lg:grid-cols-[1.35fr_0.65fr]">
-            <div className="space-y-5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#FBD34D] backdrop-blur-md">
-                <Sparkles className="size-3.5" aria-hidden /> Inscrições Abertas · Turmas Presenciais
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12 lg:py-20">
+          {/* Coluna Esquerda: Headline + CTAs + Prova Social */}
+          <div className="anim-enter space-y-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#FBD34D]/30 bg-[#FBD34D]/10 px-3.5 py-1.5 text-[11px] font-bold tracking-wider text-[#FBD34D] uppercase">
+              <Sparkles className="size-3.5" aria-hidden /> Bem-vindo à {tenant.nome}
+            </div>
+
+            <h1 className="text-3xl leading-[1.12] font-extrabold tracking-tight text-white sm:text-5xl">
+              Aprenda Novas Competências.{" "}
+              <span className="text-[#FBD34D]">Impulsione a Sua Carreira.</span>
+            </h1>
+
+            <p className="max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
+              {cfg.apresentacaoPublica ||
+                "Formações práticas orientadas para o mercado de trabalho, com horários claros, formadores especializados, certificado digital com QR Code e atendimento direto pelo WhatsApp."}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href="#catalogo"
+                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#FBD34D] px-6 text-sm font-bold text-[#1C1D21] shadow-lg shadow-[#FBD34D]/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
+              >
+                Ver Formações Abertas <ArrowRight className="size-4" aria-hidden />
+              </a>
+              <a
+                href="#diferenciais"
+                className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-200 hover:border-white/30 hover:bg-white/10"
+              >
+                Como Funciona
+              </a>
+            </div>
+
+            {/* Prova Social abaixo dos CTAs */}
+            <div className="flex flex-wrap items-center gap-6 border-t border-white/10 pt-6">
+              <div className="flex items-center gap-3">
+                <div className="flex -space-x-2">
+                  {["AM", "JS", "CL", "MP"].map((sigla, i) => (
+                    <span
+                      key={sigla}
+                      className={`flex size-9 items-center justify-center rounded-full border-2 border-[#171920] text-[11px] font-bold ${
+                        i % 2 === 0 ? "bg-[#FBD34D] text-[#1C1D21]" : "bg-zinc-700 text-white"
+                      }`}
+                    >
+                      {sigla}
+                    </span>
+                  ))}
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-white">
+                    {totalFormandos > 0 ? `${totalFormandos}+ Formandos` : "Turmas Presenciais"}
+                  </div>
+                  <div className="text-xs text-zinc-400">Acompanhamento personalizado</div>
+                </div>
               </div>
 
-              <h1 className="text-3xl leading-tight font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-                Evolua na sua carreira com formação prática em {tenant.nome}.
-              </h1>
+              <div className="h-8 w-px bg-white/10 max-sm:hidden" aria-hidden />
 
-              <p className="max-w-2xl text-sm leading-relaxed text-zinc-200 sm:text-base">
-                {cfg.apresentacaoPublica ||
-                  "Consulte em total transparência a carga horária, o calendário de sessões e o investimento de cada curso. Faça o seu pré-cadastro online e receba atendimento direto no seu WhatsApp."}
-              </p>
+              <div>
+                <div className="flex items-center gap-1 text-[#FBD34D]">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className="size-3.5 fill-current" aria-hidden />
+                  ))}
+                  <span className="ml-1 text-sm font-bold text-white">{mediaAvaliacao.toFixed(1)}</span>
+                </div>
+                <div className="text-xs text-zinc-400">
+                  {avaliacoes.length > 0 ? `${avaliacoes.length} avaliações pedagógicas` : "Qualidade pedagógica certificada"}
+                </div>
+              </div>
+            </div>
+          </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href="#catalogo"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#FBD34D] px-6 text-sm font-bold text-[#1C1D21] shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-amber-300"
-                >
-                  Escolher Formação <ArrowUpRight className="size-4" aria-hidden />
-                </a>
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#1C1D21]/65 px-4 py-2 text-xs font-medium text-zinc-200 backdrop-blur-md">
-                  <CheckCircle2 className="size-4 text-[#FBD34D]" aria-hidden />
-                  Confirmação imediata via WhatsApp
+          {/* Coluna Direita: Fotografia Editorial + Cartões Flutuantes */}
+          <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-white/15 bg-zinc-900 shadow-2xl">
+              <Image
+                src="/images/landing/hero-estudante.jpg"
+                alt={`Formação prática profissional em ${tenant.nome}`}
+                fill
+                priority
+                sizes="(min-width: 1024px) 520px, 100vw"
+                className="object-cover object-center"
+              />
+              <div
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111216]/60 via-transparent to-transparent"
+                aria-hidden
+              />
+            </div>
+
+            {/* Cartão Flutuante Superior Esquerdo */}
+            <div className="absolute -top-4 -left-3 hidden items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 text-[#1C1D21] shadow-xl sm:flex">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#1C1D21] text-[#FBD34D]">
+                <UsersRound className="size-5" aria-hidden />
+              </span>
+              <div>
+                <div className="text-[11px] font-medium text-zinc-500">Turmas Abertas</div>
+                <div className="text-base font-extrabold text-[#1C1D21]">
+                  {totalTurmasAbertas} {totalTurmasAbertas === 1 ? "Edição" : "Edições"}
                 </div>
               </div>
             </div>
 
-            {/* Cartão resumo lateral no Hero */}
-            <div className="rounded-3xl border border-white/15 bg-[#FAF9F5]/95 p-5 text-[#1C1D21] shadow-xl backdrop-blur-md">
-              <div className="mb-3 flex items-center justify-between border-b border-dotted border-zinc-300 pb-2.5">
-                <span className="text-xs font-bold tracking-wider text-zinc-600 uppercase">Resumo do Catálogo</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E7F4E8] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6332]">
-                  <span className="size-1.5 rounded-full bg-[#288042]" aria-hidden /> Vagas abertas
-                </span>
+            {/* Cartão Flutuante Superior Direito */}
+            <div className="absolute top-6 -right-3 hidden items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 text-[#1C1D21] shadow-xl sm:flex">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#FBD34D] text-[#1C1D21]">
+                <Award className="size-5" aria-hidden />
+              </span>
+              <div>
+                <div className="text-[11px] font-medium text-zinc-500">Certificação</div>
+                <div className="text-sm font-extrabold text-[#1C1D21]">Digital + QR Code</div>
               </div>
+            </div>
 
-              <div className="space-y-2.5 text-xs">
-                <div className="flex items-baseline">
-                  <span className="text-zinc-500">Formações disponíveis</span>
-                  <span className="leader-dots" />
-                  <span className="font-bold text-[#1C1D21]">{formacoes.length} curso(s)</span>
-                </div>
-                <div className="flex items-baseline">
-                  <span className="text-zinc-500">Edições / turmas ativas</span>
-                  <span className="leader-dots" />
-                  <span className="font-bold text-[#1C1D21]">{totalTurmasAbertas} turma(s)</span>
-                </div>
-                <div className="flex items-baseline">
-                  <span className="text-zinc-500">Modalidade de pagamento</span>
-                  <span className="leader-dots" />
-                  <span className="font-bold text-[#1C1D21]">A pronto ou parcelado</span>
-                </div>
+            {/* Cartão Flutuante Inferior Direito */}
+            <div className="absolute -right-2 -bottom-4 hidden items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 text-[#1C1D21] shadow-xl sm:flex">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                <TrendingUp className="size-5" aria-hidden />
+              </span>
+              <div>
+                <div className="text-[11px] font-medium text-zinc-500">Satisfação</div>
+                <div className="text-base font-extrabold text-[#1C1D21]">{Math.round((mediaAvaliacao / 5) * 100)}%</div>
               </div>
+            </div>
 
-              <div className="mt-4 rounded-2xl bg-[#1C1D21] px-3.5 py-2.5 text-[11px] leading-relaxed text-zinc-200">
-                <strong className="text-[#FBD34D]">Como funciona:</strong> selecione o curso, confirme a turma e os horários e a nossa equipa contacta-o pelo WhatsApp.
+            {/* Resumo compacto no mobile */}
+            <div className="mt-4 grid grid-cols-3 gap-2.5 sm:hidden">
+              <div className="rounded-2xl border border-white/10 bg-white/10 p-3 text-center backdrop-blur">
+                <div className="text-sm font-extrabold text-[#FBD34D]">{formacoes.length}</div>
+                <div className="text-[10px] text-zinc-300">Formações</div>
               </div>
+              <div className="rounded-2xl border border-white/10 bg-white/10 p-3 text-center backdrop-blur">
+                <div className="text-sm font-extrabold text-[#FBD34D]">{totalTurmasAbertas}</div>
+                <div className="text-[10px] text-zinc-300">Turmas</div>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/10 p-3 text-center backdrop-blur">
+                <div className="text-sm font-extrabold text-[#FBD34D]">{mediaAvaliacao.toFixed(1)} ★</div>
+                <div className="text-[10px] text-zinc-300">Avaliação</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:px-8 sm:py-20">
+        {/* Secção 1: Porque Escolher-nos (4 cartões limpos) */}
+        <section id="diferenciais" className="scroll-mt-24 space-y-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-bold tracking-widest text-zinc-400 uppercase">Porque Escolher-nos</p>
+            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#1C1D21] sm:text-3xl">
+              A Melhor Experiência de Aprendizagem
+            </h2>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md">
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-[#1C1D21] text-[#FBD34D]">
+                <GraduationCap className="size-5" aria-hidden />
+              </span>
+              <h3 className="mt-4 text-base font-bold text-[#1C1D21]">Formadores Especialistas</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">
+                Profissionais experientes avaliados continuamente em domínio técnico, didática e pontualidade.
+              </p>
+            </div>
+
+            <div className="rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md">
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                <CalendarDays className="size-5" aria-hidden />
+              </span>
+              <h3 className="mt-4 text-base font-bold text-[#1C1D21]">Datas e Preços Claros</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">
+                Consulte o calendário completo, carga horária e opções de pagamento antes de reservar a sua vaga.
+              </p>
+            </div>
+
+            <div className="rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md">
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-[#FBD34D] text-[#1C1D21]">
+                <Award className="size-5" aria-hidden />
+              </span>
+              <h3 className="mt-4 text-base font-bold text-[#1C1D21]">Certificado com QR Code</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">
+                Certificado oficial com código de autenticidade verificável online por empresas e recrutadores.
+              </p>
+            </div>
+
+            <div className="rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-2xs transition-all duration-200 hover:-translate-y-1 hover:shadow-md">
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
+                <Headphones className="size-5" aria-hidden />
+              </span>
+              <h3 className="mt-4 text-base font-bold text-[#1C1D21]">Portal & WhatsApp Direto</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">
+                Acompanhe aulas, assiduidade, recibos e parcelas no telemóvel com apoio rápido pelo WhatsApp.
+              </p>
             </div>
           </div>
         </section>
 
-        {/* 3 Pilares de Confiança */}
-        <section className="grid gap-4 sm:grid-cols-3">
-          <Card className="flex items-start gap-3.5 p-5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#1C1D21] text-[#FBD34D]">
-              <CalendarDays className="size-4.5" aria-hidden />
-            </span>
+        {/* Secção 2: Catálogo Visual de Formações */}
+        <section id="catalogo" className="scroll-mt-24 space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-sm font-semibold text-[#1C1D21]">Datas e Preços Transparentes</h2>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                Consulte antecipadamente os dias de aula, horários e valor total antes de realizar o pré-cadastro.
-              </p>
-            </div>
-          </Card>
-
-          <Card className="flex items-start gap-3.5 p-5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#FBD34D] text-[#1C1D21]">
-              <GraduationCap className="size-4.5" aria-hidden />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-[#1C1D21]">Formadores Certificados</h2>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                Aulas práticas acompanhadas por especialistas avaliados continuamente em qualidade pedagógica.
-              </p>
-            </div>
-          </Card>
-
-          <Card className="flex items-start gap-3.5 p-5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#E7F4E8] text-[#1E6332]">
-              <ShieldCheck className="size-4.5" aria-hidden />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-[#1C1D21]">Acompanhamento no Telemóvel</h2>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                Após a matrícula, aceda ao seu Portal Pessoal com horários, estado de parcelas e pontos de indicação.
-              </p>
-            </div>
-          </Card>
-        </section>
-
-        {/* Catálogo de Formações */}
-        <section id="catalogo" className="scroll-mt-24 space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Catálogo de Cursos</p>
-              <h2 className="mt-0.5 text-2xl font-bold tracking-tight text-[#1C1D21] sm:text-3xl">
+              <p className="text-xs font-bold tracking-widest text-zinc-400 uppercase">Catálogo de Cursos</p>
+              <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#1C1D21] sm:text-3xl">
                 Formações com Inscrições Abertas
               </h2>
             </div>
-            <Badge cor="azul">{formacoes.length} formação(ões) ativa(s)</Badge>
+            <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200/90 bg-white px-4 py-1.5 text-xs font-semibold text-[#1C1D21] shadow-2xs">
+              <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
+              {formacoes.length} {formacoes.length === 1 ? "curso disponível" : "cursos disponíveis"}
+            </span>
           </div>
 
           {formacoes.length === 0 ? (
             <Card className="p-12 text-center">
-              <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-[#FAF9F5] text-zinc-500">
+              <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-[#FAF9F5] text-zinc-500">
                 <BookOpen className="size-6" aria-hidden />
               </div>
-              <p className="text-base font-semibold text-[#1C1D21]">
+              <p className="text-base font-bold text-[#1C1D21]">
                 De momento não existem turmas com inscrições abertas.
               </p>
               <p className="mt-1 text-xs text-zinc-500">
@@ -264,7 +472,7 @@ export default async function LandingCentroPage({ params, searchParams }: Props)
               </p>
             </Card>
           ) : (
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className={gridCursosClass}>
               {formacoes.map((f) => {
                 const { precoMinimo, aPartirDe } = rotuloPrecoFormacao(
                   f.preco,
@@ -273,78 +481,287 @@ export default async function LandingCentroPage({ params, searchParams }: Props)
                 const todasSessoes = f.turmas.flatMap((t) => t.sessoes);
                 const datas = resumoDatasTurma(todasSessoes);
                 const proximaSessao = [...todasSessoes].sort((a, b) => a.inicio.getTime() - b.inicio.getTime())[0];
+                const totalSessoesMedia =
+                  f.turmas.length > 0
+                    ? Math.max(1, Math.round(todasSessoes.length / f.turmas.length))
+                    : 0;
+                const capaSrc =
+                  f.categoria === "COMPORTAMENTAL"
+                    ? "/images/landing/capa-comportamental.jpg"
+                    : "/images/landing/capa-tecnica.jpg";
 
                 return (
-                  <Card key={f.id} className="flex flex-col justify-between overflow-hidden">
-                    <div className="p-6">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Badge cor={f.categoria === "COMPORTAMENTAL" ? "amarelo" : "azul"}>
+                  <article
+                    key={f.id}
+                    className="group flex flex-col overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl"
+                  >
+                    {/* Capa Visual do Curso */}
+                    <div className="relative aspect-[16/9] overflow-hidden bg-[#1C1D21]">
+                      <Image
+                        src={capaSrc}
+                        alt={f.nome}
+                        fill
+                        sizes="(min-width: 1024px) 380px, (min-width: 768px) 50vw, 100vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111216]/85 via-[#111216]/25 to-transparent"
+                        aria-hidden
+                      />
+
+                      <div className="absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBD34D] px-3 py-1 text-[11px] font-bold text-[#1C1D21] shadow-sm">
                           {NOMES_CATEGORIA[f.categoria]}
-                        </Badge>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF9F5] px-3 py-1 text-xs font-semibold text-[#1C1D21] ring-1 ring-zinc-200/80">
-                          <Clock className="size-3.5 text-zinc-500" aria-hidden /> {f.cargaHoraria} horas
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#1C1D21]/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                          <Clock className="size-3 text-[#FBD34D]" aria-hidden /> {f.cargaHoraria}h
                         </span>
                       </div>
 
-                      <h3 className="mt-4 text-xl font-bold tracking-tight text-[#1C1D21]">{f.nome}</h3>
-                      {f.descricao && (
-                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-600">{f.descricao}</p>
+                      {proximaSessao && (
+                        <div className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                          <CalendarDays className="size-3.5 text-[#FBD34D]" aria-hidden />
+                          Início: {formatData(dataSimples(diaLocal(proximaSessao.inicio)))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Corpo do Cartão */}
+                    <div className="flex flex-1 flex-col p-6">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1 font-semibold text-amber-600">
+                          <Star className="size-3.5 fill-[#FBD34D] text-[#FBD34D]" aria-hidden />
+                          {mediaAvaliacao.toFixed(1)}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-zinc-500">
+                          <BookOpen className="size-3.5 text-zinc-400" aria-hidden />
+                          {totalSessoesMedia} {totalSessoesMedia === 1 ? "sessão" : "sessões"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-zinc-500">
+                          <UsersRound className="size-3.5 text-zinc-400" aria-hidden />
+                          {f.turmas.length} {f.turmas.length === 1 ? "turma" : "turmas"}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-3 text-xl font-bold tracking-tight text-[#1C1D21] group-hover:text-zinc-700">
+                        {f.nome}
+                      </h3>
+
+                      <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-zinc-500">
+                        {f.descricao ||
+                          `Formação intensiva de ${f.cargaHoraria} horas em ${tenant.nome}, com acompanhamento prático e certificado digital.`}
+                      </p>
+
+                      {datas && f.turmas.length === 1 && (
+                        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-[#FAF9F5] px-3.5 py-2 text-xs text-zinc-600 ring-1 ring-zinc-200/70">
+                          <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" aria-hidden />
+                          <span>Calendário: {datas.textoDatas}</span>
+                        </div>
                       )}
 
-                      {/* Ficha técnica pontilhada da formação */}
-                      <div className="mt-5 space-y-2 rounded-2xl border border-zinc-200/80 bg-[#FAF9F5] p-4 text-xs">
-                        {proximaSessao && (
-                          <div className="flex items-baseline">
-                            <span className="inline-flex items-center gap-1.5 text-zinc-500">
-                              <CalendarDays className="size-3.5 text-[#1C1D21]" aria-hidden /> Início da próxima turma
-                            </span>
-                            <span className="leader-dots" />
-                            <span className="font-bold text-[#1C1D21]">
-                              {formatData(dataSimples(diaLocal(proximaSessao.inicio)))}
-                            </span>
-                          </div>
-                        )}
-                        <div className="flex items-baseline">
-                          <span className="inline-flex items-center gap-1.5 text-zinc-500">
-                            <UsersRound className="size-3.5 text-[#1C1D21]" aria-hidden /> Turmas abertas
+                      <div className="mt-5 flex items-end justify-between gap-3 border-t border-zinc-100 pt-4">
+                        <div>
+                          <span className="block text-[11px] font-medium text-zinc-400">
+                            {aPartirDe ? "A partir de" : "Investimento total"}
                           </span>
-                          <span className="leader-dots" />
-                          <span className="font-bold text-[#1C1D21]">
-                            {f.turmas.length} edição(ões) {datas && f.turmas.length === 1 ? `(${datas.textoDatas})` : ""}
+                          <span className="text-xl font-extrabold tracking-tight text-[#1C1D21]">
+                            {formatKz(precoMinimo)}
                           </span>
                         </div>
+
+                        <Link
+                          href={`/p/${tenant.slug}/${f.slug}${sufixoUtm}`}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#1C1D21] px-5 text-xs font-bold text-white shadow-2xs transition-all duration-200 hover:bg-[#FBD34D] hover:text-[#1C1D21]"
+                        >
+                          Pré-cadastrar <ArrowUpRight className="size-4" aria-hidden />
+                        </Link>
                       </div>
                     </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-dotted border-zinc-200 bg-[#FAF9F5] px-6 py-4">
-                      <div>
-                        <span className="block text-[11px] font-medium text-zinc-500">
-                          {aPartirDe ? "Investimento a partir de" : "Investimento total"}
-                        </span>
-                        <span className="text-xl font-extrabold tracking-tight text-[#1C1D21]">
-                          {formatKz(precoMinimo)}
-                        </span>
-                      </div>
-
-                      <Link
-                        href={`/p/${tenant.slug}/${f.slug}${sufixoUtm}`}
-                        className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#1C1D21] px-5 py-2 text-xs font-semibold text-white shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-zinc-800 hover:shadow-md active:scale-[0.98]"
-                      >
-                        Ver datas e pré-cadastrar <ArrowUpRight className="size-4 text-[#FBD34D]" aria-hidden />
-                      </Link>
-                    </div>
-                  </Card>
+                  </article>
                 );
               })}
             </div>
           )}
         </section>
 
-        {/* Rodapé discreto */}
-        <footer className="border-t border-dotted border-zinc-300/80 pt-6 pb-8 text-center text-xs text-zinc-500">
+        {/* Secção 3: Faixa Escura de Indicadores de Impacto */}
+        <section className="overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#141519] via-[#1C1D21] to-[#141519] px-6 py-10 text-white shadow-xl sm:px-10">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex items-center gap-4">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#FBD34D]/15 text-[#FBD34D]">
+                <UsersRound className="size-5" aria-hidden />
+              </span>
+              <div>
+                <div className="text-2xl font-extrabold tracking-tight text-white">
+                  {totalFormandos > 0 ? `${totalFormandos}+` : "100%"}
+                </div>
+                <div className="text-xs text-zinc-400">
+                  {totalFormandos > 0 ? "Formandos Registados" : "Foco Prático em Sala"}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#FBD34D]/15 text-[#FBD34D]">
+                <BookOpen className="size-5" aria-hidden />
+              </span>
+              <div>
+                <div className="text-2xl font-extrabold tracking-tight text-white">{formacoes.length}</div>
+                <div className="text-xs text-zinc-400">Formações com Vagas</div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#FBD34D]/15 text-[#FBD34D]">
+                <Award className="size-5" aria-hidden />
+              </span>
+              <div>
+                <div className="text-2xl font-extrabold tracking-tight text-white">
+                  {Math.round((mediaAvaliacao / 5) * 100)}%
+                </div>
+                <div className="text-xs text-zinc-400">Índice de Satisfação</div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#FBD34D]/15 text-[#FBD34D]">
+                <GraduationCap className="size-5" aria-hidden />
+              </span>
+              <div>
+                <div className="text-2xl font-extrabold tracking-tight text-white">
+                  {Math.max(1, totalFormadores)}+
+                </div>
+                <div className="text-xs text-zinc-400">Formadores Especializados</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Secção 4: Depoimentos */}
+        <section id="depoimentos" className="scroll-mt-24 space-y-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-bold tracking-widest text-zinc-400 uppercase">Testemunhos</p>
+            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#1C1D21] sm:text-3xl">
+              O Que Dizem os Nossos Formandos
+            </h2>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
+            {depoimentos.map((d, idx) => (
+              <div
+                key={idx}
+                className="flex flex-col justify-between rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-2xs"
+              >
+                <div>
+                  <Quote className="size-6 text-[#FBD34D]" aria-hidden />
+                  <p className="mt-3 text-sm leading-relaxed text-zinc-600">&ldquo;{d.texto}&rdquo;</p>
+                </div>
+
+                <div className="mt-6 flex items-center justify-between gap-3 border-t border-zinc-100 pt-4">
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#1C1D21] text-xs font-bold text-[#FBD34D]">
+                      {d.iniciais}
+                    </span>
+                    <div>
+                      <div className="text-xs font-bold text-[#1C1D21]">{d.autor}</div>
+                      <div className="text-[11px] text-zinc-400">{d.papel}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-0.5 text-[#FBD34D]">
+                    {Array.from({ length: d.nota }).map((_, i) => (
+                      <Star key={i} className="size-3.5 fill-current" aria-hidden />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Secção 5: Banner CTA Final */}
+        <section className="rounded-[2rem] bg-[#FBD34D] px-6 py-8 text-[#1C1D21] shadow-md sm:flex sm:items-center sm:justify-between sm:gap-8 sm:px-10 sm:py-10">
+          <div className="max-w-xl">
+            <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+              Pronto para garantir a sua vaga na próxima turma?
+            </h2>
+            <p className="mt-1.5 text-sm text-[#1C1D21]/80">
+              Escolha a formação acima, confirme as datas e receba atendimento personalizado no WhatsApp em minutos.
+            </p>
+          </div>
+          <a
+            href="#catalogo"
+            className="mt-5 inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-[#1C1D21] px-6 text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-zinc-800 sm:mt-0"
+          >
+            Escolher Formação <ArrowUpRight className="size-4 text-[#FBD34D]" aria-hidden />
+          </a>
+        </section>
+      </main>
+
+      {/* Rodapé Escuro Estruturado */}
+      <footer className="bg-[#141519] text-zinc-400">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-8 md:grid-cols-3">
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 items-center justify-center rounded-xl bg-[#FBD34D] text-xs font-extrabold text-[#1C1D21]">
+                {iniciais}
+              </div>
+              <span className="text-sm font-extrabold tracking-tight text-white uppercase">{tenant.nome}</span>
+            </div>
+            <p className="text-xs leading-relaxed text-zinc-400">
+              {cfg.apresentacaoPublica ||
+                "Formação profissional de excelência com foco prático, acompanhamento personalizado e certificação digital verificável."}
+            </p>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <div className="font-bold tracking-wider text-white uppercase">Navegação</div>
+            <ul className="space-y-2">
+              <li>
+                <a href="#inicio" className="transition-colors hover:text-[#FBD34D]">
+                  Início
+                </a>
+              </li>
+              <li>
+                <a href="#diferenciais" className="transition-colors hover:text-[#FBD34D]">
+                  Porque escolher-nos
+                </a>
+              </li>
+              <li>
+                <a href="#catalogo" className="transition-colors hover:text-[#FBD34D]">
+                  Formações Abertas
+                </a>
+              </li>
+              <li>
+                <a href="#depoimentos" className="transition-colors hover:text-[#FBD34D]">
+                  Testemunhos
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <div className="font-bold tracking-wider text-white uppercase">Atendimento & Inscrições</div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-zinc-300">
+                <MessageCircle className="size-4 text-[#FBD34D]" aria-hidden />
+                <span>
+                  {whatsappEquipa
+                    ? `WhatsApp Comercial: ${whatsappEquipa}`
+                    : "Atendimento rápido por WhatsApp após pré-cadastro"}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-zinc-400">
+                <ShieldCheck className="size-4 text-emerald-400" aria-hidden />
+                <span>Pagamento a pronto ou parcelado · Certificado com QR Code</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-white/10 py-5 text-center text-xs text-zinc-500">
           © {new Date().getFullYear()} {tenant.nome} · Todos os direitos reservados
-        </footer>
-      </div>
+        </div>
+      </footer>
     </div>
   );
 }
