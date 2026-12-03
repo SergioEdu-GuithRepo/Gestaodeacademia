@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
+import { PastaCard } from "@/components/pasta-card";
 import { Badge, Card, CardHeader, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { formatData, formatDataHora } from "@/lib/datas";
@@ -376,42 +377,43 @@ export default async function InteligenciaPage({
               relatório!
             </Vazio>
           ) : (
-            <GrelhaProgressiva passo={10} labelItem="relatórios" className="grid gap-4 sm:grid-cols-2">
-              {historico.map((rel) => (
-                <Link
+            <GrelhaProgressiva
+              passo={9}
+              labelItem="relatórios"
+              className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {historico.map((rel, idx) => (
+                <PastaCard
                   key={rel.id}
                   href={`/inteligencia/${rel.id}`}
-                  className="group flex flex-col justify-between rounded-3xl border border-zinc-200/80 bg-[#FAF9F5] p-5 transition-all hover:border-[#1C1D21] hover:bg-white"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Badge cor={rel.tipo === "ALERTA_IMEDIATO" ? "vermelho" : "amarelo"}>
-                        {NOMES_TIPO_RELATORIO[rel.tipo]}
-                      </Badge>
-                      <span className="text-xs text-zinc-500">{formatDataHora(rel.createdAt)}</span>
-                    </div>
-                    <h3 className="mt-3 text-base font-bold text-[#1C1D21] group-hover:underline">
-                      {rel.titulo}
-                    </h3>
-                    <p className="mt-1 text-xs text-zinc-500">
-                      Período: {formatData(rel.periodoInicio)} a {formatData(rel.periodoFim)}
-                    </p>
-                    <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-zinc-600">
-                      {rel.resumoExecutivo}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-dotted border-zinc-200 pt-3 text-[11px]">
+                  variante={rel.tipo === "ALERTA_IMEDIATO" ? "carvao" : idx === 0 ? "ouro" : "perola"}
+                  etiquetaTopo={NOMES_TIPO_RELATORIO[rel.tipo]}
+                  badgeDireita={
+                    <span
+                      className={cn(
+                        "text-[11px] font-medium",
+                        rel.tipo === "ALERTA_IMEDIATO" ? "text-zinc-300" : "text-zinc-500",
+                      )}
+                    >
+                      {formatDataHora(rel.createdAt)}
+                    </span>
+                  }
+                  previewPapel={rel.resumoExecutivo}
+                  titulo={rel.titulo}
+                  subtitulo={`Período: ${formatData(rel.periodoInicio)} a ${formatData(rel.periodoFim)}`}
+                  rodapeEsquerda={
                     <div className="flex items-center gap-1.5">
                       {rel.entregueWhatsapp && <Badge cor="verde">WhatsApp</Badge>}
                       {rel.entregueEmail && <Badge cor="azul">E-mail</Badge>}
-                      <span className="text-zinc-400">{rel.modeloUtilizado}</span>
+                      {!rel.entregueWhatsapp && !rel.entregueEmail && <span>{rel.modeloUtilizado}</span>}
                     </div>
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#1C1D21]">
-                      Abrir PDF / Formatos <ArrowUpRight className="size-3.5" aria-hidden />
+                  }
+                  rodapeDireita={
+                    <span className="inline-flex items-center gap-1">
+                      Abrir <ArrowUpRight className="size-3.5" aria-hidden />
                     </span>
-                  </div>
-                </Link>
+                  }
+                />
               ))}
             </GrelhaProgressiva>
           )}

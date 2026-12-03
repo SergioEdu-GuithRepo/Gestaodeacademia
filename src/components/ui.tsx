@@ -117,7 +117,7 @@ export function LinkButton({
 }
 
 const baseInput =
-  "block w-full rounded-2xl border border-zinc-200/90 bg-white px-3.5 min-h-10 text-base sm:text-sm text-zinc-900 shadow-2xs transition-all duration-200 placeholder:text-zinc-400 hover:border-zinc-300 focus:border-zinc-900 focus:outline-none focus:ring-2 focus:ring-amber-200/70 disabled:bg-zinc-100";
+  "block w-full rounded-full border border-zinc-200/60 bg-[#F4F3EE]/85 px-4 min-h-11 text-base sm:text-sm text-zinc-900 transition-all duration-200 placeholder:text-zinc-400 hover:border-zinc-300/80 hover:bg-[#EFECE4]/85 focus:border-[#FBD34D] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#FBD34D]/25 disabled:cursor-not-allowed disabled:bg-zinc-100/80 disabled:text-zinc-400";
 
 export function Input({ className, ...p }: ComponentProps<"input">) {
   return <input className={cn(baseInput, className)} {...p} />;
@@ -128,7 +128,7 @@ export function Select(p: ComponentProps<"select">) {
 }
 
 export function Textarea({ className, ...p }: ComponentProps<"textarea">) {
-  return <textarea className={cn(baseInput, "py-2.5 min-h-20 rounded-2xl", className)} {...p} />;
+  return <textarea className={cn(baseInput, "py-3 min-h-24 rounded-2xl", className)} {...p} />;
 }
 
 export function Field({

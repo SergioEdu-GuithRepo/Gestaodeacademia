@@ -2,6 +2,7 @@
 
 import { Award, Calendar, CheckCircle2, CreditCard, Gift, Sparkles, Tag, Users } from "lucide-react";
 import { useMemo, useState } from "react";
+import { EtapasForm } from "@/components/etapas-form";
 import { Alerta, Badge, Button, Field, Input, LinkButton, Select, Tabela, Td, Th } from "@/components/ui";
 import { useFormAcao } from "@/components/form-acao";
 import { dataSimples, formatData } from "@/lib/datas";
@@ -211,8 +212,19 @@ export function MatriculaForm({
     }
   }
 
+  const etapa1Ok = Boolean(formandoId && turmaId);
+  const etapa2Ok = Boolean(etapa1Ok && plano && total !== null && total > 0n);
+
   return (
-    <form onSubmit={onSubmit} className="space-y-7 p-5 sm:p-7" noValidate>
+    <div>
+      <EtapasForm
+        etapas={[
+          { numero: 1, titulo: "Formando e Turma", concluida: etapa1Ok, ativa: !etapa1Ok },
+          { numero: 2, titulo: "Descontos e Plano", concluida: etapa2Ok, ativa: etapa1Ok && !etapa2Ok },
+          { numero: 3, titulo: "Confirmação", ativa: etapa2Ok },
+        ]}
+      />
+      <form onSubmit={onSubmit} className="space-y-7 p-5 sm:p-7" noValidate>
       {estado?.erro && <Alerta>{estado.erro}</Alerta>}
       <input type="hidden" name="voltarPara" value={voltarPara} />
 
@@ -635,5 +647,6 @@ export function MatriculaForm({
         </Button>
       </div>
     </form>
+    </div>
   );
 }

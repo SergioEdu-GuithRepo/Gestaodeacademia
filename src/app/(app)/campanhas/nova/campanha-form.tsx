@@ -3,6 +3,7 @@
 import { Filter, Megaphone, MessageSquare } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { BolhaWhatsapp } from "@/components/bolha-whatsapp";
+import { EtapasForm } from "@/components/etapas-form";
 import { useFormAcao } from "@/components/form-acao";
 import { Alerta, Button, Field, Input, LinkButton, Select, Textarea } from "@/components/ui";
 import { renderizar } from "@/lib/mensagens/modelos";
@@ -105,8 +106,19 @@ export function CampanhaForm({
     }
   }
 
+  const passo1Ok = nome.trim().length >= 2 && validacaoSazonal.ok;
+  const passo3Ok = mensagemTexto.trim().length >= 10;
+
   return (
-    <form onSubmit={onSubmit} className="space-y-6 p-5 sm:p-7" noValidate>
+    <div>
+      <EtapasForm
+        etapas={[
+          { numero: 1, titulo: "Regras", concluida: passo1Ok, ativa: !passo1Ok },
+          { numero: 2, titulo: "Segmentação", concluida: passo1Ok && passo3Ok, ativa: passo1Ok && !passo3Ok },
+          { numero: 3, titulo: "Mensagem", ativa: passo1Ok && passo3Ok },
+        ]}
+      />
+      <form onSubmit={onSubmit} className="space-y-6 p-5 sm:p-7" noValidate>
       {estado?.erro && <Alerta>{estado.erro}</Alerta>}
 
       {/* Identificação e Regras de Desconto */}
@@ -382,5 +394,6 @@ export function CampanhaForm({
         </Button>
       </div>
     </form>
+    </div>
   );
 }

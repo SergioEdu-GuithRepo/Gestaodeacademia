@@ -288,8 +288,8 @@ export function SelectEditorial({
         onClick={() => (aberto ? fecharMenu() : abrirMenu())}
         onKeyDown={aoTeclar}
         className={cn(
-          "group flex min-h-10 cursor-pointer items-center justify-between gap-2.5 rounded-2xl border border-zinc-200/90 bg-white pr-2.5 pl-3.5 text-left text-base text-[#1C1D21] shadow-2xs transition-all duration-200 hover:border-zinc-300 focus:border-[#1C1D21] focus:ring-2 focus:ring-[#FBD34D]/60 focus:outline-none disabled:cursor-not-allowed disabled:bg-zinc-100 disabled: opacity-60 sm:text-sm",
-          aberto && "border-[#1C1D21] ring-2 ring-[#FBD34D]/60",
+          "group flex min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-full border border-zinc-200/60 bg-[#F4F3EE]/85 pr-2.5 pl-4 text-left text-base text-[#1C1D21] transition-all duration-200 hover:border-zinc-300/80 hover:bg-[#EFECE4]/85 focus:border-[#FBD34D] focus:bg-white focus:ring-4 focus:ring-[#FBD34D]/25 focus:outline-none disabled:cursor-not-allowed disabled:bg-zinc-100/80 disabled:opacity-60 sm:text-sm",
+          aberto && "border-[#FBD34D] bg-white ring-4 ring-[#FBD34D]/25",
           temLarguraAuto ? "w-auto" : "w-full",
           className,
         )}
