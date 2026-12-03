@@ -8,6 +8,7 @@ import { exigir } from "@/lib/auth";
 import { dataSimples, hojeLocal } from "@/lib/datas";
 import { comoCliente } from "@/lib/mensagens/config";
 import { enfileirar } from "@/lib/mensagens/enfileirar";
+import { verificarLimite } from "@/lib/planos";
 import { campo, normalizarWhatsapp, type EstadoForm } from "@/lib/utils";
 
 const esquema = z.object({
@@ -96,6 +97,10 @@ function erroDuplicado(e: unknown): EstadoForm | null {
 
 export async function criarFormando(_prev: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const { user, db } = await exigir("formandos:editar");
+  const totalFormandos = await db.formando.count();
+  const lim = verificarLimite(totalFormandos, user.tenant.limiteFormandos, "formandos");
+  if (!lim.permitido) return { erro: lim.erro };
+
   const r = lerFormulario(fd);
   if (!r.ok) return r.estado;
 

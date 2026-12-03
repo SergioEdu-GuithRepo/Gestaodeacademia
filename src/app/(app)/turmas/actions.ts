@@ -11,6 +11,7 @@ import { dataSimples, hojeLocal, instanteLocal } from "@/lib/datas";
 import { comoCliente, obterConfiguracao } from "@/lib/mensagens/config";
 import { parseKz } from "@/lib/money";
 import { comPago, resumirParcelas } from "@/lib/parcelas";
+import { verificarLimite } from "@/lib/planos";
 import { calcularAssiduidade } from "@/lib/presencas";
 import { campo, type EstadoForm } from "@/lib/utils";
 
@@ -78,6 +79,9 @@ export async function guardarTurma(_prev: EstadoForm, fd: FormData): Promise<Est
         }
       }
     } else {
+      const turmasAtivas = await db.turma.count({ where: { estado: { in: ["PLANEADA", "EM_CURSO"] } } });
+      const lim = verificarLimite(turmasAtivas, user.tenant.limiteTurmasAtivas, "turmas ativas");
+      if (!lim.permitido) return { erro: lim.erro };
       turmaId = (await db.turma.create({ data: { ...dados, tenantId: user.tenantId } })).id;
     }
   } catch (e) {

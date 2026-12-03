@@ -1,9 +1,11 @@
 "use client";
 
-import { Check, Copy, KeyRound, Plus, Sparkles } from "lucide-react";
-import { useActionState, useState } from "react";
+import type { EstadoSubscricao, PlanoSaaS } from "@prisma/client";
+import { CalendarPlus, Check, Copy, Crown, KeyRound, Plus, Sparkles } from "lucide-react";
+import { useActionState, useState, useTransition } from "react";
 import { useFormAcao } from "@/components/form-acao";
 import { Alerta, Button, Field, Input, Select } from "@/components/ui";
+import { PRESETS_PLANO } from "@/lib/planos";
 import { gerarSlugCentro } from "@/lib/superadmin-cliente";
 import type { EstadoForm } from "@/lib/utils";
 import type { CredenciaisCentroCriado, EstadoCriarCentro } from "./actions";
@@ -200,6 +202,38 @@ export function NovoCentroForm({ acao, urlBaseApp }: { acao: AcaoCriarCentro; ur
               <option value="DESATIVADO">Desativado</option>
             </Select>
           </Field>
+
+          <Field
+            label="Plano SaaS inicial"
+            htmlFor="nc-plano"
+            ajuda="Define automaticamente os limites e módulos ativos deste centro."
+          >
+            <Select id="nc-plano" name="plano" defaultValue="PROFISSIONAL">
+              <option value="ESSENCIAL">Essencial · 55 000 Kz/mês (100 formandos · 3 users)</option>
+              <option value="PROFISSIONAL">Profissional · 110 000 Kz/mês (350 formandos · WhatsApp/Portais)</option>
+              <option value="DIRECAO_IA">Direção & IA · 210 000 Kz/mês (Ilimitado + IA Claude)</option>
+              <option value="PERSONALIZADO">Personalizado · 150 000 Kz/mês (à medida)</option>
+            </Select>
+          </Field>
+
+          <Field
+            label="Estado e validade inicial"
+            htmlFor="nc-validade"
+            ajuda="Data de renovação calculada a partir de hoje."
+          >
+            <div className="grid grid-cols-2 gap-2">
+              <Select id="nc-estado" name="estadoSubscricao" defaultValue="EXPERIMENTAL" aria-label="Estado inicial">
+                <option value="EXPERIMENTAL">Experimental</option>
+                <option value="ATIVA">Ativa (Pago)</option>
+              </Select>
+              <Select id="nc-validade" name="diasValidade" defaultValue="14" aria-label="Dias de validade">
+                <option value="14">14 dias (Teste)</option>
+                <option value="30">30 dias (Mensal)</option>
+                <option value="90">90 dias (Trimestral)</option>
+                <option value="365">365 dias (Anual)</option>
+              </Select>
+            </div>
+          </Field>
         </div>
 
         <Button type="submit" disabled={pendente}>
@@ -348,6 +382,320 @@ export function ConfigWhatsappCentroSuperAdminForm({
           {pendente ? "A guardar…" : "Guardar configuração WhatsApp"}
         </Button>
       </form>
+    </details>
+  );
+}
+
+export type ValoresPlanoCentro = {
+  tenantId: string;
+  plano: PlanoSaaS;
+  estadoSubscricao: EstadoSubscricao;
+  valorMensalInput: string;
+  renovacaoIso: string;
+  limiteFormandos: number | null;
+  limiteUtilizadores: number | null;
+  limiteTurmasAtivas: number | null;
+  moduloWhatsapp: boolean;
+  moduloPortais: boolean;
+  moduloCampanhas: boolean;
+  moduloIa: boolean;
+  notasSubscricao: string;
+};
+
+function centimosParaTextoSimples(c: bigint): string {
+  const inteiro = c / 100n;
+  return `${inteiro},00`;
+}
+
+export function PlanoCentroForm({
+  acaoGuardar,
+  acaoRenovar30,
+  acaoRenovar90,
+  acaoRenovar365,
+  valores,
+}: {
+  acaoGuardar: Acao;
+  acaoRenovar30: Acao;
+  acaoRenovar90: Acao;
+  acaoRenovar365: Acao;
+  valores: ValoresPlanoCentro;
+}) {
+  const { estado, pendente, ref, onSubmit } = useFormAcao(acaoGuardar);
+  const [estadoRenovar, setEstadoRenovar] = useState<EstadoForm>(undefined);
+  const [renovando, iniciarRenovacao] = useTransition();
+
+  const [plano, setPlano] = useState<PlanoSaaS>(valores.plano);
+  const [estadoSub, setEstadoSub] = useState<EstadoSubscricao>(valores.estadoSubscricao);
+  const [valorMensal, setValorMensal] = useState(valores.valorMensalInput);
+  const [renovacaoEm, setRenovacaoEm] = useState(valores.renovacaoIso);
+  const [limFormandos, setLimFormandos] = useState(valores.limiteFormandos !== null ? String(valores.limiteFormandos) : "");
+  const [limUsers, setLimUsers] = useState(valores.limiteUtilizadores !== null ? String(valores.limiteUtilizadores) : "");
+  const [limTurmas, setLimTurmas] = useState(valores.limiteTurmasAtivas !== null ? String(valores.limiteTurmasAtivas) : "");
+  const [modWa, setModWa] = useState(valores.moduloWhatsapp);
+  const [modPortais, setModPortais] = useState(valores.moduloPortais);
+  const [modCamp, setModCamp] = useState(valores.moduloCampanhas);
+  const [modIa, setModIa] = useState(valores.moduloIa);
+  const [notas, setNotas] = useState(valores.notasSubscricao);
+
+  function aplicarPreset(codigo: PlanoSaaS) {
+    const p = PRESETS_PLANO[codigo];
+    setPlano(codigo);
+    setValorMensal(centimosParaTextoSimples(p.valorMensalCentimos));
+    setLimFormandos(p.limiteFormandos !== null ? String(p.limiteFormandos) : "");
+    setLimUsers(p.limiteUtilizadores !== null ? String(p.limiteUtilizadores) : "");
+    setLimTurmas(p.limiteTurmasAtivas !== null ? String(p.limiteTurmasAtivas) : "");
+    setModWa(p.moduloWhatsapp);
+    setModPortais(p.moduloPortais);
+    setModCamp(p.moduloCampanhas);
+    setModIa(p.moduloIa);
+  }
+
+  function executarRenovacao(acao: Acao) {
+    setEstadoRenovar(undefined);
+    iniciarRenovacao(async () => {
+      const r = await acao(undefined, new FormData());
+      setEstadoRenovar(r);
+    });
+  }
+
+  const e = estado?.erros ?? {};
+
+  return (
+    <details className="rounded-2xl border border-zinc-200/80 bg-white/90 p-4 text-sm ring-1 ring-zinc-200/60">
+      <summary className="flex cursor-pointer items-center justify-between gap-2 text-xs font-bold text-[#1C1D21] select-none">
+        <span className="inline-flex items-center gap-2">
+          <Crown className="size-4 text-amber-500" aria-hidden />
+          Gerir Plano, Limites, Módulos e Renovação
+        </span>
+        <span className="text-[11px] font-medium text-zinc-400">Expandir</span>
+      </summary>
+
+      <div className="mt-4 space-y-4 border-t border-dotted border-zinc-200 pt-4">
+        {estado?.erro && <Alerta>{estado.erro}</Alerta>}
+        {estado?.ok && <Alerta tipo="sucesso">{estado.ok}</Alerta>}
+        {estadoRenovar?.erro && <Alerta>{estadoRenovar.erro}</Alerta>}
+        {estadoRenovar?.ok && <Alerta tipo="sucesso">{estadoRenovar.ok}</Alerta>}
+
+        {/* Ações rápidas de renovação */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FAF9F5] px-4 py-3 ring-1 ring-zinc-200/70">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1C1D21]">
+            <CalendarPlus className="size-3.5 text-zinc-500" aria-hidden />
+            Renovação rápida:
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              disabled={renovando}
+              onClick={() => executarRenovacao(acaoRenovar30)}
+              className="cursor-pointer rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#1C1D21] ring-1 ring-zinc-200 transition-colors hover:bg-[#FBD34D] disabled:opacity-50"
+            >
+              +30 dias
+            </button>
+            <button
+              type="button"
+              disabled={renovando}
+              onClick={() => executarRenovacao(acaoRenovar90)}
+              className="cursor-pointer rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#1C1D21] ring-1 ring-zinc-200 transition-colors hover:bg-[#FBD34D] disabled:opacity-50"
+            >
+              +90 dias (Trimestral)
+            </button>
+            <button
+              type="button"
+              disabled={renovando}
+              onClick={() => executarRenovacao(acaoRenovar365)}
+              className="cursor-pointer rounded-full bg-[#1C1D21] px-3 py-1 text-xs font-semibold text-[#FBD34D] transition-colors hover:bg-zinc-800 disabled:opacity-50"
+            >
+              +1 ano (Anual)
+            </button>
+          </div>
+        </div>
+
+        {/* Presets de plano em 1 clique */}
+        <div>
+          <p className="mb-2 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+            Aplicar predefinição de plano (editável abaixo)
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {(Object.keys(PRESETS_PLANO) as PlanoSaaS[]).map((cod) => {
+              const p = PRESETS_PLANO[cod];
+              const ativo = plano === cod;
+              return (
+                <button
+                  key={cod}
+                  type="button"
+                  onClick={() => aplicarPreset(cod)}
+                  className={`cursor-pointer rounded-2xl border p-3 text-left transition-all ${
+                    ativo
+                      ? "border-[#1C1D21] bg-[#1C1D21] text-white shadow-xs"
+                      : "border-zinc-200/80 bg-[#FAF9F5] text-[#1C1D21] hover:border-[#FBD34D] hover:bg-[#FBD34D]/20"
+                  }`}
+                >
+                  <div className="text-xs font-bold">{p.nome}</div>
+                  <div className={`mt-0.5 text-[11px] ${ativo ? "text-[#FBD34D]" : "text-zinc-500"}`}>
+                    {Number(p.valorMensalCentimos / 100n).toLocaleString("pt-PT")} Kz/mês
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <form ref={ref} onSubmit={onSubmit} className="space-y-4">
+          <input type="hidden" name="plano" value={plano} />
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="Estado da subscrição" htmlFor={`pl-est-${valores.tenantId}`} erro={e.estadoSubscricao}>
+              <Select
+                id={`pl-est-${valores.tenantId}`}
+                name="estadoSubscricao"
+                value={estadoSub}
+                onChange={(ev) => setEstadoSub(ev.target.value as EstadoSubscricao)}
+              >
+                <option value="ATIVA">Ativa (Pago)</option>
+                <option value="EXPERIMENTAL">Experimental (Trial)</option>
+                <option value="VENCIDA">Vencida</option>
+                <option value="SUSPENSA">Suspensa</option>
+              </Select>
+            </Field>
+
+            <Field label="Mensalidade acordada (Kz)" htmlFor={`pl-val-${valores.tenantId}`} erro={e.valorMensal}>
+              <Input
+                id={`pl-val-${valores.tenantId}`}
+                name="valorMensal"
+                inputMode="decimal"
+                value={valorMensal}
+                onChange={(ev) => setValorMensal(ev.target.value)}
+                placeholder="110 000,00"
+              />
+            </Field>
+
+            <Field label="Próxima renovação" htmlFor={`pl-ren-${valores.tenantId}`} erro={e.renovacaoEm}>
+              <Input
+                id={`pl-ren-${valores.tenantId}`}
+                name="renovacaoEm"
+                type="date"
+                value={renovacaoEm}
+                onChange={(ev) => setRenovacaoEm(ev.target.value)}
+              />
+            </Field>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field
+              label="Limite de formandos"
+              htmlFor={`pl-lf-${valores.tenantId}`}
+              erro={e.limiteFormandos}
+              ajuda="Vazio = ilimitado"
+            >
+              <Input
+                id={`pl-lf-${valores.tenantId}`}
+                name="limiteFormandos"
+                type="number"
+                min={1}
+                placeholder="Ilimitado"
+                value={limFormandos}
+                onChange={(ev) => setLimFormandos(ev.target.value)}
+              />
+            </Field>
+
+            <Field
+              label="Limite de utilizadores ativos"
+              htmlFor={`pl-lu-${valores.tenantId}`}
+              erro={e.limiteUtilizadores}
+              ajuda="Vazio = ilimitado"
+            >
+              <Input
+                id={`pl-lu-${valores.tenantId}`}
+                name="limiteUtilizadores"
+                type="number"
+                min={1}
+                placeholder="Ilimitado"
+                value={limUsers}
+                onChange={(ev) => setLimUsers(ev.target.value)}
+              />
+            </Field>
+
+            <Field
+              label="Limite de turmas ativas"
+              htmlFor={`pl-lt-${valores.tenantId}`}
+              erro={e.limiteTurmasAtivas}
+              ajuda="Vazio = ilimitado"
+            >
+              <Input
+                id={`pl-lt-${valores.tenantId}`}
+                name="limiteTurmasAtivas"
+                type="number"
+                min={1}
+                placeholder="Ilimitado"
+                value={limTurmas}
+                onChange={(ev) => setLimTurmas(ev.target.value)}
+              />
+            </Field>
+          </div>
+
+          {/* Módulos ativos */}
+          <div className="space-y-2 rounded-2xl border border-zinc-200/80 bg-[#FAF9F5] p-3.5">
+            <p className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">Módulos incluídos no plano</p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-medium text-zinc-800 ring-1 ring-zinc-200/70">
+                <input
+                  type="checkbox"
+                  name="moduloWhatsapp"
+                  checked={modWa}
+                  onChange={(ev) => setModWa(ev.target.checked)}
+                  className="size-4 accent-[#1C1D21]"
+                />
+                WhatsApp Automático
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-medium text-zinc-800 ring-1 ring-zinc-200/70">
+                <input
+                  type="checkbox"
+                  name="moduloPortais"
+                  checked={modPortais}
+                  onChange={(ev) => setModPortais(ev.target.checked)}
+                  className="size-4 accent-[#1C1D21]"
+                />
+                Portais Formando/Formador
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-medium text-zinc-800 ring-1 ring-zinc-200/70">
+                <input
+                  type="checkbox"
+                  name="moduloCampanhas"
+                  checked={modCamp}
+                  onChange={(ev) => setModCamp(ev.target.checked)}
+                  className="size-4 accent-[#1C1D21]"
+                />
+                Campanhas & Retenção
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-medium text-zinc-800 ring-1 ring-zinc-200/70">
+                <input
+                  type="checkbox"
+                  name="moduloIa"
+                  checked={modIa}
+                  onChange={(ev) => setModIa(ev.target.checked)}
+                  className="size-4 accent-[#1C1D21]"
+                />
+                Relatórios IA (Claude)
+              </label>
+            </div>
+          </div>
+
+          <Field label="Notas comerciais / pagamento (opcional)" htmlFor={`pl-notas-${valores.tenantId}`}>
+            <Input
+              id={`pl-notas-${valores.tenantId}`}
+              name="notasSubscricao"
+              value={notas}
+              onChange={(ev) => setNotas(ev.target.value)}
+              maxLength={500}
+              placeholder="Ex.: Plano anual pago via BAI · 20% desconto"
+            />
+          </Field>
+
+          <Button type="submit" disabled={pendente}>
+            {pendente ? "A guardar plano…" : "Guardar plano e limites"}
+          </Button>
+        </form>
+      </div>
     </details>
   );
 }

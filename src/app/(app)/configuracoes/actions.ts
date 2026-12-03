@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exigir, hashPassword } from "@/lib/auth";
 import { parseDiasAposAtraso, parseNumerosEquipa, urlBase } from "@/lib/configuracoes";
+import { verificarLimite, verificarModuloAtivo } from "@/lib/planos";
 import { comoCliente, configEvolution, nomeInstanciaPadrao, obterConfiguracao, temEvolutionGlobal } from "@/lib/mensagens/config";
 import { MODELOS_PADRAO, TIPOS_MODELO, type TipoModelo } from "@/lib/mensagens/modelos";
 import { cifrar } from "@/lib/segredos";
@@ -71,6 +72,11 @@ export async function guardarWhatsapp(_prev: EstadoForm, fd: FormData): Promise<
   if (novaChave && novaChave.length > 500) erros.evolutionApiKey = "Chave demasiado longa.";
   const ficaComChavePropria = novaChave ? true : remover ? false : !!cfg.evolutionApiKey;
   const globalDisponivel = temEvolutionGlobal();
+
+  if (r.success && r.data.whatsappModo === "EVOLUTION") {
+    const mod = verificarModuloAtivo(user.tenant, "whatsapp");
+    if (!mod.permitido) return { erro: mod.erro };
+  }
 
   if (r.success && r.data.whatsappModo === "EVOLUTION" && !globalDisponivel) {
     if (!r.data.evolutionUrl) {
@@ -433,6 +439,11 @@ function revalidarUtilizadores() {
 
 export async function criarUtilizador(_prev: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const { user, db } = await exigir("utilizadores:gerir");
+
+  const ativos = await db.user.count({ where: { ativo: true } });
+  const lim = verificarLimite(ativos, user.tenant.limiteUtilizadores, "utilizadores ativos");
+  if (!lim.permitido) return { erro: lim.erro };
+
   const r = esquemaUtilizador.safeParse({
     nome: campo(fd, "nome") ?? undefined,
     email: campo(fd, "email")?.toLowerCase() ?? undefined,

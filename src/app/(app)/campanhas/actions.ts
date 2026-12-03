@@ -9,6 +9,7 @@ import { comoCliente, obterConfiguracao } from "@/lib/mensagens/config";
 import { enfileirar } from "@/lib/mensagens/enfileirar";
 import { primeiroNome, renderizar } from "@/lib/mensagens/modelos";
 import { parseKz } from "@/lib/money";
+import { verificarModuloAtivo } from "@/lib/planos";
 import { NOMES_MESES, validarCampanhaSazonal } from "@/lib/retencao";
 import { campo, type EstadoForm } from "@/lib/utils";
 import { VARIAVEIS_CAMPANHA, filtrarFormandosSegmento } from "./segmento";
@@ -45,6 +46,8 @@ function inteiroOpcional(fd: FormData, nome: string): number | null {
 
 export async function criarCampanha(_prev: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const { user, db } = await exigir("campanhas:editar");
+  const mod = verificarModuloAtivo(user.tenant, "campanhas");
+  if (!mod.permitido) return { erro: mod.erro };
 
   const intencaoTxt = campo(fd, "filtroIntencaoCompra");
   const filtroIntencaoCompra = intencaoTxt === "sim" ? true : intencaoTxt === "nao" ? false : null;

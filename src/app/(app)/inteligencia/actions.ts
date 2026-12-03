@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { exigir } from "@/lib/auth";
 import { urlBase } from "@/lib/configuracoes";
 import { gerarEEntregarRelatorio, reenviarRelatorioExistente } from "@/lib/ia/entrega";
+import { verificarModuloAtivo } from "@/lib/planos";
 import { pode } from "@/lib/rbac";
 import { campo, type EstadoForm } from "@/lib/utils";
 
@@ -35,6 +36,8 @@ function obterUrlBase(h: Awaited<ReturnType<typeof headers>>): string {
 
 export async function gerarRelatorioIaAction(_prev: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const { user } = await exigir("inteligencia:ver");
+  const mod = verificarModuloAtivo(user.tenant, "ia");
+  if (!mod.permitido) return { erro: mod.erro };
 
   const tipo = (campo(fd, "tipo") ?? "SEMANAL_COMERCIAL") as TipoRelatorioIA;
   if (!TIPOS_VALIDOS.includes(tipo)) {

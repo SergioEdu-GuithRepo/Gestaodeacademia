@@ -1,11 +1,15 @@
 "use server";
 
+import type { EstadoSubscricao, PlanoSaaS } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { criarSessao, hashPassword } from "@/lib/auth";
+import { dataSimples } from "@/lib/datas";
 import { prisma } from "@/lib/db";
 import { nomeInstanciaPadrao, obterConfiguracao } from "@/lib/mensagens/config";
+import { parseKz } from "@/lib/money";
+import { PRESETS_PLANO } from "@/lib/planos";
 import { cifrar } from "@/lib/segredos";
 import {
   autenticadoSuperAdmin,
@@ -55,6 +59,9 @@ export type EstadoCriarCentro =
     })
   | undefined;
 
+const PLANOS_VALIDOS = ["ESSENCIAL", "PROFISSIONAL", "DIRECAO_IA", "PERSONALIZADO"] as const;
+const ESTADOS_SUBSCRICAO_VALIDOS = ["EXPERIMENTAL", "ATIVA", "VENCIDA", "SUSPENSA"] as const;
+
 const esquemaNovoCentro = z.object({
   nomeCentro: z.string({ required_error: "Indique o nome do centro." }).min(2, "Mínimo de 2 caracteres.").max(150),
   slug: z
@@ -69,6 +76,9 @@ const esquemaNovoCentro = z.object({
     .min(8, "A palavra-passe tem de ter pelo menos 8 caracteres.")
     .max(200),
   whatsappModo: z.enum(["SIMULACAO", "EVOLUTION", "DESATIVADO"]).default("SIMULACAO"),
+  plano: z.enum(PLANOS_VALIDOS).default("PROFISSIONAL"),
+  estadoSubscricao: z.enum(["EXPERIMENTAL", "ATIVA"]).default("EXPERIMENTAL"),
+  diasValidade: z.coerce.number().int().min(1).max(1825).default(14),
 });
 
 export async function criarCentro(_prev: EstadoCriarCentro, fd: FormData): Promise<EstadoCriarCentro> {
@@ -84,6 +94,9 @@ export async function criarCentro(_prev: EstadoCriarCentro, fd: FormData): Promi
     emailAdmin: campo(fd, "emailAdmin")?.toLowerCase() ?? undefined,
     passwordAdmin: (fd.get("passwordAdmin") as string | null) || undefined,
     whatsappModo: campo(fd, "whatsappModo") ?? "SIMULACAO",
+    plano: campo(fd, "plano") ?? "PROFISSIONAL",
+    estadoSubscricao: campo(fd, "estadoSubscricao") ?? "EXPERIMENTAL",
+    diasValidade: campo(fd, "diasValidade") ?? 14,
   });
   if (!r.success) {
     return { erro: "Verifique os campos assinalados.", erros: errosZod(r.error) };
@@ -101,6 +114,8 @@ export async function criarCentro(_prev: EstadoCriarCentro, fd: FormData): Promi
     return { erro: "Verifique os campos assinalados.", erros };
   }
 
+  const preset = PRESETS_PLANO[r.data.plano];
+  const renovacaoEm = new Date(Date.now() + r.data.diasValidade * 86_400_000);
   const instanciaWhatsapp = nomeInstanciaPadrao(r.data.slug);
   const passwordHash = await hashPassword(r.data.passwordAdmin);
 
@@ -109,12 +124,23 @@ export async function criarCentro(_prev: EstadoCriarCentro, fd: FormData): Promi
       data: {
         nome: r.data.nomeCentro,
         slug: r.data.slug,
+        plano: r.data.plano,
+        estadoSubscricao: r.data.estadoSubscricao,
+        valorMensalCentimos: preset.valorMensalCentimos,
+        renovacaoEm,
+        limiteFormandos: preset.limiteFormandos,
+        limiteUtilizadores: preset.limiteUtilizadores,
+        limiteTurmasAtivas: preset.limiteTurmasAtivas,
+        moduloWhatsapp: preset.moduloWhatsapp,
+        moduloPortais: preset.moduloPortais,
+        moduloCampanhas: preset.moduloCampanhas,
+        moduloIa: preset.moduloIa,
       },
     });
     await tx.configuracaoCentro.create({
       data: {
         tenantId: tenant.id,
-        whatsappModo: r.data.whatsappModo,
+        whatsappModo: preset.moduloWhatsapp ? r.data.whatsappModo : "DESATIVADO",
         evolutionInstancia: instanciaWhatsapp,
       },
     });
@@ -169,6 +195,10 @@ export async function alterarEstadoCentro(
   if (!tenant) return { erro: "Centro não encontrado." };
 
   await prisma.$transaction(async (tx) => {
+    await tx.tenant.update({
+      where: { id: tenantId },
+      data: { estadoSubscricao: ativar ? "ATIVA" : "SUSPENSA" },
+    });
     await tx.user.updateMany({ where: { tenantId }, data: { ativo: ativar } });
     if (!ativar) {
       await tx.userSession.deleteMany({ where: { user: { tenantId } } });
@@ -257,4 +287,123 @@ export async function guardarWhatsappCentroSuperAdmin(
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Erro ao guardar configuração." };
   }
+}
+
+function parseLimiteOpcional(fd: FormData, nome: string): { ok: true; valor: number | null } | { ok: false; erro: string } {
+  const txt = campo(fd, nome);
+  if (!txt) return { ok: true, valor: null };
+  const n = Number(txt);
+  if (!Number.isInteger(n) || n < 1 || n > 100_000) {
+    return { ok: false, erro: "Indique um número inteiro positivo (ou deixe em branco para ilimitado)." };
+  }
+  return { ok: true, valor: n };
+}
+
+export async function guardarPlanoCentro(
+  tenantId: string,
+  _prev: EstadoForm,
+  fd: FormData,
+): Promise<EstadoForm> {
+  await exigirSuperAdmin();
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { id: true, nome: true } });
+  if (!tenant) return { erro: "Centro não encontrado." };
+
+  const planoBruto = campo(fd, "plano");
+  const estadoBruto = campo(fd, "estadoSubscricao");
+  const erros: Record<string, string> = {};
+
+  if (!planoBruto || !(PLANOS_VALIDOS as readonly string[]).includes(planoBruto)) {
+    erros.plano = "Selecione um plano válido.";
+  }
+  if (!estadoBruto || !(ESTADOS_SUBSCRICAO_VALIDOS as readonly string[]).includes(estadoBruto)) {
+    erros.estadoSubscricao = "Selecione um estado de subscrição válido.";
+  }
+
+  const valorTxt = campo(fd, "valorMensal") ?? "0";
+  const valorMensal = parseKz(valorTxt);
+  if (valorMensal === null || valorMensal < 0n) {
+    erros.valorMensal = "Indique um valor válido em Kz (ex.: 110 000,00).";
+  }
+
+  let renovacaoEm: Date | null = null;
+  const renovacaoTxt = campo(fd, "renovacaoEm");
+  if (renovacaoTxt) {
+    try {
+      renovacaoEm = dataSimples(renovacaoTxt);
+    } catch {
+      erros.renovacaoEm = "Data de renovação inválida.";
+    }
+  }
+
+  const limFormandos = parseLimiteOpcional(fd, "limiteFormandos");
+  if (!limFormandos.ok) erros.limiteFormandos = limFormandos.erro;
+  const limUsers = parseLimiteOpcional(fd, "limiteUtilizadores");
+  if (!limUsers.ok) erros.limiteUtilizadores = limUsers.erro;
+  const limTurmas = parseLimiteOpcional(fd, "limiteTurmasAtivas");
+  if (!limTurmas.ok) erros.limiteTurmasAtivas = limTurmas.erro;
+
+  if (Object.keys(erros).length > 0 || valorMensal === null || !limFormandos.ok || !limUsers.ok || !limTurmas.ok) {
+    return { erro: "Verifique os campos assinalados.", erros };
+  }
+
+  const notasSubscricao = campo(fd, "notasSubscricao")?.slice(0, 500) ?? null;
+
+  await prisma.tenant.update({
+    where: { id: tenantId },
+    data: {
+      plano: planoBruto as PlanoSaaS,
+      estadoSubscricao: estadoBruto as EstadoSubscricao,
+      valorMensalCentimos: valorMensal,
+      renovacaoEm,
+      limiteFormandos: limFormandos.valor,
+      limiteUtilizadores: limUsers.valor,
+      limiteTurmasAtivas: limTurmas.valor,
+      moduloWhatsapp: fd.get("moduloWhatsapp") === "on",
+      moduloPortais: fd.get("moduloPortais") === "on",
+      moduloCampanhas: fd.get("moduloCampanhas") === "on",
+      moduloIa: fd.get("moduloIa") === "on",
+      notasSubscricao,
+    },
+  });
+
+  revalidatePath(CAMINHO);
+  revalidatePath("/", "layout");
+  return { ok: `Plano e limites de "${tenant.nome}" atualizados com sucesso.` };
+}
+
+export async function renovarSubscricaoCentro(
+  tenantId: string,
+  dias: number,
+  _prev: EstadoForm,
+  _fd: FormData,
+): Promise<EstadoForm> {
+  void _fd;
+  await exigirSuperAdmin();
+  if (!Number.isInteger(dias) || dias < 1 || dias > 1825) {
+    return { erro: "Período de renovação inválido." };
+  }
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: { id: true, nome: true, renovacaoEm: true },
+  });
+  if (!tenant) return { erro: "Centro não encontrado." };
+
+  const agora = new Date();
+  const base = tenant.renovacaoEm && tenant.renovacaoEm > agora ? tenant.renovacaoEm : agora;
+  const novaRenovacao = new Date(base.getTime() + dias * 86_400_000);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.tenant.update({
+      where: { id: tenantId },
+      data: {
+        estadoSubscricao: "ATIVA",
+        renovacaoEm: novaRenovacao,
+      },
+    });
+    await tx.user.updateMany({ where: { tenantId }, data: { ativo: true } });
+  });
+
+  revalidatePath(CAMINHO);
+  revalidatePath("/", "layout");
+  return { ok: `Subscrição de "${tenant.nome}" renovada por +${dias} dias.` };
 }

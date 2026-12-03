@@ -1,5 +1,7 @@
 import { Shell, type ItemMenu } from "@/components/shell";
+import { Alerta } from "@/components/ui";
 import { exigir } from "@/lib/auth";
+import { resumirSubscricao } from "@/lib/planos";
 import { NOMES_PERFIL, pode, type Permissao } from "@/lib/rbac";
 
 const MENU: (ItemMenu & { permissao: Permissao })[] = [
@@ -37,9 +39,14 @@ const MENU: (ItemMenu & { permissao: Permissao })[] = [
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = await exigir();
+  const subscricao = resumirSubscricao(user.tenant);
 
   const itens: ItemMenu[] = MENU.filter((m) => {
     if (!pode(user.perfil, m.permissao)) return false;
+    if (m.href === "/inteligencia" && !user.tenant.moduloIa) return false;
+    if (m.href === "/campanhas" && !user.tenant.moduloCampanhas) return false;
+    if (m.href === "/mensagens" && !user.tenant.moduloWhatsapp) return false;
+    if (m.href === "/portais" && !user.tenant.moduloPortais) return false;
     if (
       user.perfil === "FINANCEIRO" &&
       (m.grupo === "1. Ensino e Agenda" || m.grupo === "2. Vendas e Clientes")
@@ -64,6 +71,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       podeMatricular={pode(user.perfil, "matriculas:editar")}
       podeCriarFormando={pode(user.perfil, "formandos:editar")}
     >
+      {subscricao.aviso && (
+        <div className="mb-5">
+          <Alerta tipo={subscricao.vencida ? "erro" : "aviso"}>{subscricao.aviso}</Alerta>
+        </div>
+      )}
       {children}
     </Shell>
   );

@@ -62,6 +62,20 @@ enum FormaPagamento {
   PARCELADO
 }
 
+enum PlanoSaaS {
+  ESSENCIAL
+  PROFISSIONAL
+  DIRECAO_IA
+  PERSONALIZADO
+}
+
+enum EstadoSubscricao {
+  EXPERIMENTAL
+  ATIVA
+  VENCIDA
+  SUSPENSA
+}
+
 // ─────────────────────────────── Plataforma ────────────────────────────────
 
 model Tenant {
@@ -69,6 +83,22 @@ model Tenant {
   nome      String
   slug      String   @unique
   createdAt DateTime @default(now())
+
+  /// Subscrição, limites e módulos ativos (geridos em /plataforma)
+  plano               PlanoSaaS        @default(DIRECAO_IA)
+  estadoSubscricao    EstadoSubscricao @default(ATIVA)
+  /// Mensalidade acordada em cêntimos AOA (ex.: 11000000 = 110 000,00 Kz)
+  valorMensalCentimos BigInt           @default(11000000)
+  renovacaoEm         DateTime?
+  /// null = ilimitado
+  limiteFormandos     Int?
+  limiteUtilizadores  Int?
+  limiteTurmasAtivas  Int?
+  moduloWhatsapp      Boolean          @default(true)
+  moduloPortais       Boolean          @default(true)
+  moduloCampanhas     Boolean          @default(true)
+  moduloIa            Boolean          @default(true)
+  notasSubscricao     String?
 
   utilizadores User[]
   formadores   Formador[]

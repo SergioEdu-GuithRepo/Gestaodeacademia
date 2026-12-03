@@ -333,7 +333,13 @@ export async function executarCicloCronRelatorios(agora = new Date()) {
   const diaSemana = dataRef.getUTCDay(); // 0=Dom, 1=Seg, ...
 
   const configs = await prisma.configuracaoCentro.findMany({
-    where: { iaAtiva: true },
+    where: {
+      iaAtiva: true,
+      tenant: {
+        moduloIa: true,
+        estadoSubscricao: { not: "SUSPENSA" },
+      },
+    },
     select: {
       tenantId: true,
       relatorioSemanalAtivo: true,
