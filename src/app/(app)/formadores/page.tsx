@@ -3,7 +3,7 @@ import { Filter, Layers, Plus, Star } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
 import { PastaCard } from "@/components/pasta-card";
-import { Badge, Button, Card, CardHeader, Input, LinkButton, Select, Vazio } from "@/components/ui";
+import { Button, Card, CardHeader, Input, LinkButton, Select, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { formatNota, mediasAvaliacoes } from "@/lib/avaliacoes";
 import { formatKz } from "@/lib/money";
