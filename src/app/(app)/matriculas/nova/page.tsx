@@ -89,7 +89,7 @@ export default async function NovaMatriculaPage({ searchParams }: { searchParams
   const voltarPara = turmaValida && !formandoValido ? `/turmas/${turmaValida}` : "";
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <PageHeader titulo="Nova matrícula" descricao="Inscreva um formando numa turma e defina o plano de pagamento." />
       <Card>
         <MatriculaForm

@@ -1,5 +1,6 @@
 "use client";
 
+import { Award, Calendar, CheckCircle2, CreditCard, Gift, Sparkles, Tag, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Alerta, Badge, Button, Field, Input, LinkButton, Select, Tabela, Td, Th } from "@/components/ui";
 import { useFormAcao } from "@/components/form-acao";
@@ -211,13 +212,16 @@ export function MatriculaForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6 p-4 sm:p-6" noValidate>
+    <form onSubmit={onSubmit} className="space-y-7 p-5 sm:p-7" noValidate>
       {estado?.erro && <Alerta>{estado.erro}</Alerta>}
       <input type="hidden" name="voltarPara" value={voltarPara} />
 
       {/* Formando */}
       <fieldset className="space-y-3">
-        <legend className="text-sm font-semibold text-slate-900">Formando</legend>
+        <legend className="flex items-center gap-2 text-sm font-bold text-zinc-900">
+          <Users className="size-4 text-zinc-500" aria-hidden />
+          Formando
+        </legend>
         {!formandoInicial && (
           <Input
             type="search"
@@ -243,7 +247,10 @@ export function MatriculaForm({
 
       {/* Turma */}
       <fieldset className="space-y-3">
-        <legend className="text-sm font-semibold text-slate-900">Turma</legend>
+        <legend className="flex items-center gap-2 text-sm font-bold text-zinc-900">
+          <Calendar className="size-4 text-zinc-500" aria-hidden />
+          Turma
+        </legend>
         <Field label="Turma *" htmlFor="turmaId" erro={e.turmaId}>
           <Select id="turmaId" name="turmaId" value={turmaId} onChange={(ev) => aoMudarTurma(ev.target.value)} required>
             <option value="">Escolha a turma…</option>
@@ -257,12 +264,16 @@ export function MatriculaForm({
         </Field>
         {turmas.length === 0 && <Alerta tipo="aviso">Não há turmas planeadas ou em curso.</Alerta>}
         {turma && (
-          <div className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
-            <div className="font-medium">{turma.formacao}</div>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/80 bg-[#FAF9F5] px-4 py-3 text-sm text-zinc-700">
             <div>
-              Turma {turma.codigo} · {turma.estado === "EM_CURSO" ? "Em curso" : "Planeada"} · Preço base{" "}
-              <strong>{formatKz(BigInt(turma.preco))}</strong>
-              {turma.vagas !== null && ` · ${turma.ocupadas} de ${turma.vagas} vagas ocupadas`}
+              <div className="font-semibold text-zinc-900">{turma.formacao}</div>
+              <div className="text-xs text-zinc-500">
+                Turma {turma.codigo} · {turma.estado === "EM_CURSO" ? "Em curso" : "Planeada"}
+                {turma.vagas !== null && ` · ${turma.ocupadas} de ${turma.vagas} vagas ocupadas`}
+              </div>
+            </div>
+            <div className="rounded-full bg-white px-3.5 py-1 text-xs font-bold text-zinc-900 ring-1 ring-zinc-200/80">
+              Preço base: {formatKz(BigInt(turma.preco))}
             </div>
           </div>
         )}
@@ -270,7 +281,7 @@ export function MatriculaForm({
           <Alerta tipo="aviso">
             <p>Esta turma já tem todas as vagas preenchidas.</p>
             <label className="mt-2 flex items-center gap-2">
-              <input type="checkbox" name="ignorarVagas" className="size-4 accent-marca-600" />
+              <input type="checkbox" name="ignorarVagas" className="size-4 accent-[#1C1D21]" />
               Matricular mesmo assim (excede as vagas)
             </label>
           </Alerta>
@@ -278,79 +289,139 @@ export function MatriculaForm({
       </fieldset>
 
       {/* Benefícios e Descontos */}
-      <fieldset className="space-y-4 rounded-xl border border-marca-200 bg-marca-50/40 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <legend className="text-sm font-semibold text-slate-900">Benefícios e Descontos</legend>
-          {formando && (
-            <div className="flex flex-wrap gap-1.5">
-              {formacoesAnteriores >= 1 && (
-                <Badge cor="verde">Fidelização elegível ({formacoesAnteriores} formação anterior)</Badge>
-              )}
-              {saldoPontos > 0 && <Badge cor="azul">{saldoPontos} pontos de indicação disponíveis</Badge>}
+      <fieldset className="space-y-5 rounded-3xl border border-zinc-200/80 bg-[#FAF9F5] p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#1C1D21] text-[#FBD34D] shadow-2xs">
+              <Tag className="size-4" aria-hidden />
             </div>
-          )}
+            <div>
+              <legend className="text-base font-bold tracking-tight text-zinc-900">Benefícios e Descontos</legend>
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Aplique fidelização, campanhas ativas, pontos de indicação ou um ajuste comercial.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {descontoTotal > 0n ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/90 px-3 py-1 text-xs font-bold text-emerald-800">
+                <Sparkles className="size-3.5" aria-hidden />
+                Poupança: -{formatKz(descontoTotal)}
+              </span>
+            ) : (
+              <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-zinc-500 ring-1 ring-zinc-200/80">
+                Sem descontos aplicados
+              </span>
+            )}
+          </div>
         </div>
 
         {/* 1. Fidelização */}
-        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3">
+        <label
+          className={`flex items-start gap-3.5 rounded-2xl border p-4 transition-all ${
+            formacoesAnteriores >= 1
+              ? aplicarFidelizacao
+                ? "cursor-pointer border-[#FBD34D] bg-[#FBD34D]/15 shadow-2xs"
+                : "cursor-pointer border-zinc-200/90 bg-white hover:border-zinc-300"
+              : "cursor-not-allowed border-zinc-200/60 bg-white/65"
+          }`}
+        >
           <input
             type="checkbox"
             name="aplicarFidelizacao"
             checked={aplicarFidelizacao && formacoesAnteriores >= 1}
             disabled={formacoesAnteriores < 1}
             onChange={(ev) => setAplicarFidelizacao(ev.target.checked)}
-            className="mt-0.5 size-4 accent-marca-600 disabled:opacity-50"
+            className="mt-1 size-4 rounded accent-[#1C1D21] disabled:cursor-not-allowed disabled:opacity-40"
           />
-          <span className="flex-1 text-sm">
-            <span className="font-medium text-slate-800">
-              Desconto de fidelização (-{regras.descontoFidelizacaoPct}%)
-            </span>
-            {descFidelizacao.valorDesconto > 0n && (
-              <span className="ml-2 font-semibold text-emerald-700">
-                -{formatKz(descFidelizacao.valorDesconto)}
-              </span>
-            )}
-            <span className="block text-xs text-slate-500">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Award
+                  className={`size-4 shrink-0 ${formacoesAnteriores >= 1 ? "text-[#1C1D21]" : "text-zinc-400"}`}
+                  aria-hidden
+                />
+                <span className={`text-sm font-semibold ${formacoesAnteriores >= 1 ? "text-zinc-900" : "text-zinc-500"}`}>
+                  Desconto de fidelização (-{regras.descontoFidelizacaoPct}%)
+                </span>
+              </div>
+
+              {formacoesAnteriores >= 1 ? (
+                descFidelizacao.valorDesconto > 0n ? (
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                    -{formatKz(descFidelizacao.valorDesconto)}
+                  </span>
+                ) : (
+                  <Badge cor="verde">Elegível</Badge>
+                )
+              ) : (
+                <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-500">
+                  Indisponível
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-xs text-zinc-500">
               {formacoesAnteriores >= 1
-                ? `O formando já realizou ${formacoesAnteriores} formação(ões) neste centro.`
-                : "Disponível para formandos com pelo menos 1 formação anterior no centro."}
-            </span>
-          </span>
+                ? `Este formando já concluiu ou frequentou ${formacoesAnteriores} formação(ões) neste centro.`
+                : "Ativado automaticamente para formandos com pelo menos 1 formação anterior no centro."}
+            </p>
+          </div>
         </label>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          {/* 2. Campanha sazonal / promocional */}
-          <Field
-            label="Campanha (opcional)"
-            htmlFor="campanhaId"
-            erro={e.campanhaId}
-            ajuda="Campanhas vigentes para esta formação no mês atual."
-          >
-            <Select id="campanhaId" name="campanhaId" value={campanhaId} onChange={(ev) => setCampanhaId(ev.target.value)}>
-              <option value="">— Nenhuma campanha —</option>
-              {campanhasCompativeis.map((c) => {
-                const validade =
-                  c.mesValidade && c.anoValidade ? ` · ${NOMES_MESES[c.mesValidade] ?? c.mesValidade}/${c.anoValidade}` : "";
-                return (
-                  <option key={c.id} value={c.id}>
-                    {c.nome} (-{c.descontoPct}%){validade}
-                  </option>
-                );
-              })}
-            </Select>
-          </Field>
+        {/* 2. Campanha (largura total para nunca cortar o texto) + 3 & 4. Pontos e Desconto extra (2 colunas folgadas) */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Field
+              label="Campanha promocional (opcional)"
+              htmlFor="campanhaId"
+              erro={e.campanhaId}
+              ajuda={
+                campanhasCompativeis.length > 0
+                  ? `${campanhasCompativeis.length} campanha(s) vigente(s) disponível(is) para esta formação.`
+                  : "Não existem campanhas promocionais ativas para esta formação neste mês."
+              }
+            >
+              <Select id="campanhaId" name="campanhaId" value={campanhaId} onChange={(ev) => setCampanhaId(ev.target.value)}>
+                <option value="">Sem campanha aplicada</option>
+                {campanhasCompativeis.map((c) => {
+                  const validade =
+                    c.mesValidade && c.anoValidade ? ` · ${NOMES_MESES[c.mesValidade] ?? c.mesValidade}/${c.anoValidade}` : "";
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {c.nome} (-{c.descontoPct}%){validade}
+                    </option>
+                  );
+                })}
+              </Select>
+            </Field>
+          </div>
 
-          {/* 3. Resgate de pontos de indicação */}
-          <Field
-            label={`Resgatar pontos (saldo: ${saldoPontos})`}
-            htmlFor="pontosResgatados"
-            erro={e.pontosResgatados}
-            ajuda={
-              saldoPontos > 0
-                ? `Máx. ${maxPontosResgataveis} pts (-${maxPontosResgataveis * regras.percentagemPorPonto}%).`
-                : "Este formando não tem pontos disponíveis."
-            }
-          >
+          <div className="rounded-2xl border border-zinc-200/80 bg-white p-4">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="pontosResgatados" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700">
+                <Gift className="size-3.5 text-zinc-500" aria-hidden />
+                Resgatar pontos de indicação
+              </label>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    saldoPontos > 0 ? "bg-[#FBD34D]/50 text-[#1C1D21]" : "bg-zinc-100 text-zinc-500"
+                  }`}
+                >
+                  Saldo: {saldoPontos} pts
+                </span>
+                {saldoPontos > 0 && maxPontosResgataveis > 0 && pontosResgatados < maxPontosResgataveis && (
+                  <button
+                    type="button"
+                    onClick={() => setPontosResgatados(maxPontosResgataveis)}
+                    className="cursor-pointer rounded-full bg-[#1C1D21] px-2.5 py-0.5 text-[11px] font-semibold text-[#FBD34D] transition-opacity hover:opacity-90"
+                  >
+                    Usar máx.
+                  </button>
+                )}
+              </div>
+            </div>
             <Input
               id="pontosResgatados"
               name="pontosResgatados"
@@ -364,19 +435,34 @@ export function MatriculaForm({
                 setPontosResgatados(n);
               }}
             />
-          </Field>
+            {e.pontosResgatados ? (
+              <p className="mt-1.5 text-xs text-red-600">{e.pontosResgatados}</p>
+            ) : (
+              <p className="mt-1.5 text-xs text-zinc-500">
+                {saldoPontos > 0
+                  ? `Pode resgatar até ${maxPontosResgataveis} pts (-${maxPontosResgataveis * regras.percentagemPorPonto}%).`
+                  : "Este formando ainda não acumulou pontos de indicação."}
+              </p>
+            )}
+          </div>
 
-          {/* 4. Desconto manual extra */}
-          <Field label="Desconto comercial extra (Kz)" htmlFor="desconto" erro={erroDesconto} ajuda="Ajuste comercial adicional.">
-            <Input
-              id="desconto"
-              name="desconto"
-              inputMode="decimal"
-              placeholder="0"
-              value={desconto}
-              onChange={(ev) => setDesconto(ev.target.value)}
-            />
-          </Field>
+          <div className="rounded-2xl border border-zinc-200/80 bg-white p-4">
+            <Field
+              label="Desconto comercial extra (Kz)"
+              htmlFor="desconto"
+              erro={erroDesconto}
+              ajuda="Ajuste comercial pontual aprovado pela direção."
+            >
+              <Input
+                id="desconto"
+                name="desconto"
+                inputMode="decimal"
+                placeholder="0,00"
+                value={desconto}
+                onChange={(ev) => setDesconto(ev.target.value)}
+              />
+            </Field>
+          </div>
         </div>
 
         {orcamentoCampanhaExcedido && (
@@ -387,42 +473,50 @@ export function MatriculaForm({
 
         {/* Resumo consolidado de descontos */}
         {preco !== null && consolidado !== null && (
-          <div className="rounded-lg border border-slate-200 bg-white p-3 text-sm space-y-1.5">
-            <div className="flex justify-between text-slate-600">
+          <div className="space-y-2 rounded-2xl border border-zinc-200/80 bg-white p-4 text-sm">
+            <div className="flex items-baseline justify-between text-xs text-zinc-500">
               <span>Preço base da formação</span>
-              <span className="font-medium text-slate-900">{formatKz(preco)}</span>
+              <span className="leader-dots" />
+              <span className="font-semibold text-zinc-900">{formatKz(preco)}</span>
             </div>
             {descFidelizacao.valorDesconto > 0n && (
-              <div className="flex justify-between text-emerald-700">
+              <div className="flex items-baseline justify-between text-xs text-emerald-700">
                 <span>Desconto de fidelização (-{descFidelizacao.percentagem}%)</span>
-                <span>-{formatKz(descFidelizacao.valorDesconto)}</span>
+                <span className="leader-dots" />
+                <span className="font-semibold">-{formatKz(descFidelizacao.valorDesconto)}</span>
               </div>
             )}
             {descCampanha.valorDesconto > 0n && campanhaSelecionada && (
-              <div className="flex justify-between text-emerald-700">
+              <div className="flex items-baseline justify-between text-xs text-emerald-700">
                 <span>
                   Campanha {campanhaSelecionada.nome} (-{descCampanha.percentagem}%)
                 </span>
-                <span>-{formatKz(descCampanha.valorDesconto)}</span>
+                <span className="leader-dots" />
+                <span className="font-semibold">-{formatKz(descCampanha.valorDesconto)}</span>
               </div>
             )}
             {descPontos.valorDesconto > 0n && (
-              <div className="flex justify-between text-emerald-700">
+              <div className="flex items-baseline justify-between text-xs text-emerald-700">
                 <span>
                   Resgate de {descPontos.pontosUsados} ponto(s) (-{descPontos.percentagem}%)
                 </span>
-                <span>-{formatKz(descPontos.valorDesconto)}</span>
+                <span className="leader-dots" />
+                <span className="font-semibold">-{formatKz(descPontos.valorDesconto)}</span>
               </div>
             )}
             {valorDescontoManual && valorDescontoManual > 0n && (
-              <div className="flex justify-between text-emerald-700">
+              <div className="flex items-baseline justify-between text-xs text-emerald-700">
                 <span>Desconto comercial manual</span>
-                <span>-{formatKz(valorDescontoManual)}</span>
+                <span className="leader-dots" />
+                <span className="font-semibold">-{formatKz(valorDescontoManual)}</span>
               </div>
             )}
-            <div className="flex justify-between border-t border-slate-100 pt-1.5 font-semibold text-slate-900">
-              <span>Valor final da matrícula {descontoTotal > 0n ? `(poupança: ${formatKz(descontoTotal)})` : ""}</span>
-              <span>{formatKz(consolidado.valorFinal)}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 text-sm font-bold text-zinc-900">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />
+                Valor final da matrícula
+              </span>
+              <span className="text-base">{formatKz(consolidado.valorFinal)}</span>
             </div>
           </div>
         )}
@@ -430,7 +524,10 @@ export function MatriculaForm({
 
       {/* Plano */}
       <fieldset className="space-y-3">
-        <legend className="text-sm font-semibold text-slate-900">Plano de pagamento</legend>
+        <legend className="flex items-center gap-2 text-sm font-bold text-zinc-900">
+          <CreditCard className="size-4 text-zinc-500" aria-hidden />
+          Plano de pagamento
+        </legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Plano" htmlFor="numParcelas" erro={e.numParcelas}>
             <Select
@@ -464,11 +561,11 @@ export function MatriculaForm({
         </div>
 
         {plano && total !== null && (
-          <div className="overflow-hidden rounded-lg border border-slate-200">
-            <div className="flex flex-wrap justify-between gap-2 bg-slate-50 px-4 py-2 text-sm">
-              <span className="text-slate-600">Pré-visualização do plano</span>
-              <span>
-                Total: <strong>{formatKz(total)}</strong>
+          <div className="overflow-hidden rounded-2xl border border-zinc-200/80">
+            <div className="flex flex-wrap justify-between gap-2 bg-[#FAF9F5] px-4 py-2.5 text-sm">
+              <span className="text-zinc-600">Pré-visualização do plano</span>
+              <span className="text-zinc-800">
+                Total: <strong className="text-zinc-900">{formatKz(total)}</strong>
               </span>
             </div>
             <Tabela>
@@ -479,12 +576,12 @@ export function MatriculaForm({
                   <Th className="text-right">Valor</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-zinc-100">
                 {plano.map((p) => (
                   <tr key={p.numero}>
                     <Td>{p.numero}</Td>
                     <Td>{formatData(p.vencimento)}</Td>
-                    <Td className="text-right">{formatKz(p.valor)}</Td>
+                    <Td className="text-right font-medium">{formatKz(p.valor)}</Td>
                   </tr>
                 ))}
               </tbody>
@@ -495,21 +592,21 @@ export function MatriculaForm({
 
       {/* Pagamento imediato */}
       <fieldset className="space-y-3">
-        <label className="flex min-h-10 items-center gap-3 rounded-lg border border-slate-200 px-3">
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-zinc-200/80 bg-[#FAF9F5]/70 px-4 transition-colors hover:border-zinc-300">
           <input
             type="checkbox"
             name="pagarJa"
             checked={pagarJa}
             onChange={(ev) => setPagarJa(ev.target.checked)}
-            className="size-4 accent-marca-600"
+            className="size-4 accent-[#1C1D21]"
           />
-          <span className="text-sm text-slate-700">
+          <span className="text-sm text-zinc-700">
             Registar já o pagamento da 1.ª parcela
-            {plano && <strong> ({formatKz(plano[0].valor)})</strong>}
+            {plano && <strong className="text-zinc-900"> ({formatKz(plano[0].valor)})</strong>}
           </span>
         </label>
         {pagarJa && (
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 rounded-2xl border border-zinc-200/80 bg-[#FAF9F5]/50 p-4 sm:grid-cols-3">
             <Field label="Método *" htmlFor="metodo" erro={e.metodo}>
               <Select id="metodo" name="metodo" defaultValue="MULTICAIXA">
                 {METODOS.map(([v, l]) => (
@@ -529,7 +626,7 @@ export function MatriculaForm({
         )}
       </fieldset>
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-zinc-100 pt-4 sm:flex-row sm:justify-end">
         <LinkButton href={cancelarHref} variante="secundario">
           Cancelar
         </LinkButton>
