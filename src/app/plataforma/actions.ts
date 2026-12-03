@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { criarSessao, hashPassword } from "@/lib/auth";
+import { parseNumerosEquipa } from "@/lib/configuracoes";
 import { dataSimples } from "@/lib/datas";
 import { prisma } from "@/lib/db";
 import { nomeInstanciaPadrao, obterConfiguracao } from "@/lib/mensagens/config";
@@ -406,4 +407,121 @@ export async function renovarSubscricaoCentro(
   revalidatePath(CAMINHO);
   revalidatePath("/", "layout");
   return { ok: `Subscrição de "${tenant.nome}" renovada por +${dias} dias.` };
+}
+
+function inteiroCampo(fd: FormData, nome: string): number | undefined {
+  const v = campo(fd, nome);
+  if (v === null) return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function parseEmailsLista(texto: string | null | undefined): { emails: string[]; invalidos: string[] } {
+  const linhas = (texto ?? "")
+    .split(/[\n,;]+/)
+    .map((l) => l.trim().toLowerCase())
+    .filter(Boolean);
+  const emails: string[] = [];
+  const invalidos: string[] = [];
+  const validador = z.string().email();
+  for (const l of linhas) {
+    if (validador.safeParse(l).success) {
+      if (!emails.includes(l)) emails.push(l);
+    } else {
+      invalidos.push(l);
+    }
+  }
+  return { emails, invalidos };
+}
+
+const esquemaRelatoriosIaSuperAdmin = z.object({
+  iaAtiva: z.boolean(),
+  modeloClaude: z.string().min(3, "Indique o modelo.").max(100),
+  relatorioSemanalAtivo: z.boolean(),
+  diaSemanaRelatorio: z.number().int().min(0).max(6),
+  relatorioMensalAtivo: z.boolean(),
+  diaMesRelatorio: z.number().int().min(1).max(28),
+  horaRelatorio: z.number().int().min(0).max(23),
+  alertasImediatosAtivos: z.boolean(),
+  limiarInadimplenciaPct: z.number().int().min(1).max(100),
+  canalRelatorio: z.enum(["APENAS_SISTEMA", "WHATSAPP", "EMAIL", "AMBOS"]),
+  emailRemetente: z.string().max(150).nullable(),
+});
+
+/** Configuração exclusiva de Super-Admin dos Relatórios IA (Claude) de cada academia. */
+export async function guardarIaCentroSuperAdmin(
+  tenantId: string,
+  _prev: EstadoForm,
+  fd: FormData,
+): Promise<EstadoForm> {
+  await exigirSuperAdmin();
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { id: true, nome: true } });
+  if (!tenant) return { erro: "Centro não encontrado." };
+
+  await obterConfiguracao(prisma, tenantId);
+
+  const r = esquemaRelatoriosIaSuperAdmin.safeParse({
+    iaAtiva: fd.get("iaAtiva") === "on",
+    modeloClaude: campo(fd, "modeloClaude") ?? "claude-sonnet-4-20250514",
+    relatorioSemanalAtivo: fd.get("relatorioSemanalAtivo") === "on",
+    diaSemanaRelatorio: inteiroCampo(fd, "diaSemanaRelatorio") ?? 1,
+    relatorioMensalAtivo: fd.get("relatorioMensalAtivo") === "on",
+    diaMesRelatorio: inteiroCampo(fd, "diaMesRelatorio") ?? 1,
+    horaRelatorio: inteiroCampo(fd, "horaRelatorio") ?? 8,
+    alertasImediatosAtivos: fd.get("alertasImediatosAtivos") === "on",
+    limiarInadimplenciaPct: inteiroCampo(fd, "limiarInadimplenciaPct") ?? 20,
+    canalRelatorio: campo(fd, "canalRelatorio") ?? "WHATSAPP",
+    emailRemetente: campo(fd, "emailRemetente"),
+  });
+
+  const erros: Record<string, string> = r.success ? {} : errosZod(r.error);
+
+  const numParsed = parseNumerosEquipa(campo(fd, "destinatariosWhatsappRelatorio"));
+  if (numParsed.invalidos.length > 0) {
+    erros.destinatariosWhatsappRelatorio = `Números inválidos: ${numParsed.invalidos.join(", ")}`;
+  }
+
+  const emailParsed = parseEmailsLista(campo(fd, "destinatariosEmailRelatorio"));
+  if (emailParsed.invalidos.length > 0) {
+    erros.destinatariosEmailRelatorio = `E-mails inválidos: ${emailParsed.invalidos.join(", ")}`;
+  }
+
+  const novaAnthropicKey = campo(fd, "anthropicApiKey");
+  const removerAnthropicKey = fd.get("removerAnthropicApiKey") === "on";
+  if (novaAnthropicKey && novaAnthropicKey.length > 300) {
+    erros.anthropicApiKey = "Chave API demasiado longa.";
+  }
+
+  const novaResendKey = campo(fd, "resendApiKey");
+  const removerResendKey = fd.get("removerResendApiKey") === "on";
+  if (novaResendKey && novaResendKey.length > 300) {
+    erros.resendApiKey = "Chave de e-mail demasiado longa.";
+  }
+
+  if (!r.success || Object.keys(erros).length > 0) {
+    return { erro: "Verifique os campos assinalados.", erros };
+  }
+
+  await prisma.configuracaoCentro.update({
+    where: { tenantId },
+    data: {
+      ...r.data,
+      destinatariosWhatsappRelatorio: numParsed.numeros,
+      destinatariosEmailRelatorio: emailParsed.emails,
+      ...(novaAnthropicKey
+        ? { anthropicApiKey: cifrar(novaAnthropicKey) }
+        : removerAnthropicKey
+          ? { anthropicApiKey: null }
+          : {}),
+      ...(novaResendKey
+        ? { resendApiKey: cifrar(novaResendKey) }
+        : removerResendKey
+          ? { resendApiKey: null }
+          : {}),
+    },
+  });
+
+  revalidatePath(CAMINHO);
+  revalidatePath("/inteligencia");
+  return { ok: `Configuração de Relatórios IA (Claude) de "${tenant.nome}" guardada.` };
 }

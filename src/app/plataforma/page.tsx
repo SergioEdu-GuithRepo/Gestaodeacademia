@@ -6,11 +6,12 @@ import {
   LogIn,
   LogOut,
   ShieldCheck,
+  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { BotaoAcao } from "@/app/(app)/configuracoes/forms";
+import { BotaoAcao, RelatoriosIaConfigForm } from "@/app/(app)/configuracoes/forms";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
 import { LoginShowcase } from "@/components/login-showcase";
 import { PastaCaixa } from "@/components/pasta-card";
@@ -34,6 +35,7 @@ import {
   criarCentro,
   entrarComoAdminCentro,
   entrarSuperAdmin,
+  guardarIaCentroSuperAdmin,
   guardarPlanoCentro,
   guardarWhatsappCentroSuperAdmin,
   redefinirAdminCentro,
@@ -422,6 +424,59 @@ export default async function PlataformaPage({
                         notasSubscricao: c.notasSubscricao ?? "",
                       }}
                     />
+
+                    {/* Configuração exclusiva Super-Admin: Relatórios IA (Claude) */}
+                    <details className="rounded-2xl border border-zinc-200/80 bg-white/90 text-sm ring-1 ring-zinc-200/60">
+                      <summary className="flex cursor-pointer items-center justify-between gap-2 p-4 text-xs font-bold text-[#1C1D21] select-none">
+                        <span className="inline-flex items-center gap-2">
+                          <Sparkles className="size-4 text-amber-500" aria-hidden />
+                          Relatórios IA (Claude) · Agendamento, Destinatários e Chaves
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <Badge cor={c.moduloIa && (cfg?.iaAtiva ?? true) ? "verde" : "cinza"}>
+                            {c.moduloIa
+                              ? cfg?.iaAtiva === false
+                                ? "Agendamento pausado"
+                                : "Ativo"
+                              : "Desativado no plano"}
+                          </Badge>
+                        </div>
+                      </summary>
+                      <div className="border-t border-dotted border-zinc-200">
+                        {!c.moduloIa && (
+                          <div className="px-6 pt-4">
+                            <Alerta tipo="aviso">
+                              O módulo de Relatórios IA está desligado no plano atual deste centro. Ative{" "}
+                              <strong>Relatórios IA (Claude)</strong> acima em &ldquo;Gerir Plano&rdquo; para liberar o
+                              acesso da academia.
+                            </Alerta>
+                          </div>
+                        )}
+                        <RelatoriosIaConfigForm
+                          acao={guardarIaCentroSuperAdmin.bind(null, c.id)}
+                          valores={{
+                            iaAtiva: cfg?.iaAtiva ?? true,
+                            temChaveClaudePropria: Boolean(cfg?.anthropicApiKey),
+                            chaveClaudeMascarada: mascarar(decifrar(cfg?.anthropicApiKey ?? null)),
+                            temChaveClaudeGlobal: Boolean(process.env.ANTHROPIC_API_KEY?.trim()),
+                            modeloClaude: cfg?.modeloClaude ?? "claude-sonnet-4-20250514",
+                            relatorioSemanalAtivo: cfg?.relatorioSemanalAtivo ?? true,
+                            diaSemanaRelatorio: cfg?.diaSemanaRelatorio ?? 1,
+                            relatorioMensalAtivo: cfg?.relatorioMensalAtivo ?? true,
+                            diaMesRelatorio: cfg?.diaMesRelatorio ?? 1,
+                            horaRelatorio: cfg?.horaRelatorio ?? 8,
+                            alertasImediatosAtivos: cfg?.alertasImediatosAtivos ?? true,
+                            limiarInadimplenciaPct: cfg?.limiarInadimplenciaPct ?? 20,
+                            canalRelatorio: cfg?.canalRelatorio ?? "WHATSAPP",
+                            destinatariosWhatsappRelatorio: (cfg?.destinatariosWhatsappRelatorio ?? []).join("\n"),
+                            destinatariosEmailRelatorio: (cfg?.destinatariosEmailRelatorio ?? []).join("\n"),
+                            temChaveEmailPropria: Boolean(cfg?.resendApiKey),
+                            chaveEmailMascarada: mascarar(decifrar(cfg?.resendApiKey ?? null)),
+                            emailRemetente: cfg?.emailRemetente ?? "",
+                          }}
+                        />
+                      </div>
+                    </details>
 
                     {/* Gavetas de gestão de credenciais e WhatsApp */}
                     <div className="grid gap-3 lg:grid-cols-2">
