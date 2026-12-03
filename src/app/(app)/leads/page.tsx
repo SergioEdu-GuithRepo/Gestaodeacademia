@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
+import { PastaCaixa } from "@/components/pasta-card";
 import { Badge, Button, Card, CardHeader, Input, LinkButton, Select, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { urlBase } from "@/lib/configuracoes";
@@ -310,26 +311,23 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <Vazio>{filtrosAtivos ? "Nenhum lead corresponde aos filtros." : "Não há leads em aberto."}</Vazio>
         </Card>
       ) : (
-        <GrelhaProgressiva passo={10} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {leads.map((l, idx) => (
-            <div
+        <GrelhaProgressiva passo={9} labelItem="leads" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {leads.map((l) => (
+            <PastaCaixa
               key={l.id}
-              className="group flex flex-col justify-between rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-[0_2px_20px_-4px_rgba(28,29,33,0.05)] transition-all hover:border-zinc-300"
+              variante={l.estado === "NOVO" ? "ouro" : "perola"}
+              inativo={l.estado === "PERDIDO"}
+              previewPapel={`${l.formacao.nome}${l.turma ? ` · Turma ${l.turma.codigo}` : ""} · ${origemLead(l)}`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <Link href={`/leads/${l.id}`} className="flex min-w-0 items-center gap-3">
-                    <div
-                      className={cn(
-                        "flex size-11 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                        idx % 2 === 0 ? "bg-[#1C1D21] text-[#FBD34D]" : "bg-[#FBD34D] text-[#1C1D21]",
-                      )}
-                    >
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#1C1D21] text-xs font-bold text-[#FBD34D]">
                       {iniciais(l.nome)}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="truncate font-semibold text-[#1C1D21] group-hover:underline">{l.nome}</h3>
-                      <p className="truncate text-xs text-zinc-500">
+                      <h3 className="truncate font-bold text-[#1C1D21] hover:underline">{l.nome}</h3>
+                      <p className="truncate text-xs text-zinc-600">
                         {l.profissao ?? "Candidato"} · {formatDataHora(l.createdAt)}
                       </p>
                     </div>
@@ -338,39 +336,39 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 </div>
 
                 {/* Formação, Turma e Preço Aceite */}
-                <div className="mt-4 rounded-2xl bg-[#FAF9F5] p-3.5 text-xs">
-                  <div className="font-semibold text-[#1C1D21]">{l.formacao.nome}</div>
+                <div className="mt-4 rounded-2xl bg-white/85 p-3.5 text-xs ring-1 ring-zinc-200/70">
+                  <div className="font-bold text-[#1C1D21]">{l.formacao.nome}</div>
                   <div className="mt-1.5 flex items-center justify-between text-zinc-500">
                     <span>{l.turma ? `Turma ${l.turma.codigo}` : "Qualquer turma"}</span>
                     <span className="font-bold text-[#1C1D21]">{formatKz(l.precoApresentado)}</span>
                   </div>
                   <div className="mt-2 flex items-center justify-between border-t border-dotted border-zinc-200 pt-2 text-[11px] text-zinc-500">
-                    <span>Origem:</span>
-                    <span className="rounded-full bg-white px-2.5 py-0.5 font-medium text-[#1C1D21] shadow-2xs">
+                    <span>Origem</span>
+                    <span className="rounded-full bg-[#FAF9F5] px-2.5 py-0.5 font-semibold text-[#1C1D21]">
                       {origemLead(l)}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between pt-1 text-xs">
+              <div className="mt-4 flex items-center justify-between gap-2 pt-1 text-xs">
                 <a
                   href={linkWhatsapp(l.whatsapp)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#FBD34D] px-3 font-semibold text-[#1C1D21] transition-colors hover:bg-[#f5c82e]"
+                  className="inline-flex h-8.5 items-center gap-1.5 rounded-full bg-white px-3 font-semibold text-[#1C1D21] shadow-2xs ring-1 ring-zinc-200/80 transition-colors hover:bg-[#FAF9F5]"
                 >
-                  <MessageCircle className="size-3.5" aria-hidden /> {l.whatsapp}
+                  <MessageCircle className="size-3.5 text-emerald-600" aria-hidden /> {l.whatsapp}
                 </a>
 
                 <Link
                   href={`/leads/${l.id}`}
-                  className="inline-flex h-8 items-center gap-1 rounded-full bg-[#1C1D21] px-3.5 font-medium text-white transition-colors hover:bg-zinc-800"
+                  className="inline-flex h-8.5 items-center gap-1 rounded-full bg-[#1C1D21] px-3.5 font-semibold text-white transition-colors hover:bg-zinc-800"
                 >
-                  Converter <ArrowUpRight className="size-3.5" aria-hidden />
+                  Converter <ArrowUpRight className="size-3.5 text-[#FBD34D]" aria-hidden />
                 </Link>
               </div>
-            </div>
+            </PastaCaixa>
           ))}
         </GrelhaProgressiva>
       )}

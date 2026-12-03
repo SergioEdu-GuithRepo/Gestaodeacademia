@@ -1,8 +1,9 @@
-import { ArrowLeft, ArrowRight, BookOpen, Clock, ExternalLink, Plus, UsersRound } from "lucide-react";
+import { ArrowLeft, BookOpen, Clock, ExternalLink, Plus, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { EstadoTurma } from "@prisma/client";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
+import { PastaCard } from "@/components/pasta-card";
 import { Badge, Card, CardHeader, LinkButton, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { NOMES_CATEGORIA } from "@/lib/catalogo";
@@ -21,6 +22,13 @@ const ESTADOS_TURMA: Record<EstadoTurma, { nome: string; cor: "cinza" | "verde" 
   CANCELADA: { nome: "Cancelada", cor: "vermelho" },
 };
 
+function iniciaisNome(nome: string) {
+  const p = nome.trim().split(/\s+/).filter(Boolean);
+  if (p.length === 0) return "FM";
+  if (p.length === 1) return p[0].slice(0, 2).toUpperCase();
+  return `${p[0][0]}${p[p.length - 1][0]}`.toUpperCase();
+}
+
 export default async function FormacaoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user, db } = await exigir("formacoes:ver");
@@ -38,6 +46,12 @@ export default async function FormacaoPage({ params }: { params: Promise<{ id: s
               matriculas: { where: { estado: { not: "CANCELADA" } } },
               sessoes: { where: { estado: { not: "CANCELADA" } } },
             },
+          },
+          matriculas: {
+            where: { estado: { not: "CANCELADA" } },
+            orderBy: { createdAt: "desc" },
+            take: 4,
+            select: { formando: { select: { nome: true } } },
           },
           sessoes: { select: { inicio: true, sala: { select: { nome: true } } }, orderBy: { inicio: "asc" }, take: 1 },
         },
@@ -161,66 +175,37 @@ export default async function FormacaoPage({ params }: { params: Promise<{ id: s
                 <Vazio>Ainda não há turmas criadas para esta formação.</Vazio>
               </Card>
             ) : (
-              <GrelhaProgressiva passo={10} className="grid gap-4 sm:grid-cols-2">
-                {formacao.turmas.map((t) => {
+              <GrelhaProgressiva passo={8} labelItem="turmas" className="grid gap-5 sm:grid-cols-2">
+                {formacao.turmas.map((t, idx) => {
                   const inscritos = t._count.matriculas;
                   const vagas = t.vagas ?? 0;
-                  const pctOcupacao = vagas > 0 ? Math.min(100, Math.round((inscritos / vagas) * 100)) : 50;
+                  const pctOcupacao = vagas > 0 ? Math.min(100, Math.round((inscritos / vagas) * 100)) : undefined;
+                  const inicioTexto = t.sessoes[0]
+                    ? `Início: ${formatData(dataSimples(diaLocal(t.sessoes[0].inicio)))}${t.sessoes[0].sala ? ` · ${t.sessoes[0].sala.nome}` : ""}`
+                    : `${t._count.sessoes} sessão(ões) · datas por agendar`;
+                  const avatares = t.matriculas.map((m) => iniciaisNome(m.formando.nome));
+                  const destaque = t.estado === "EM_CURSO" || (idx === 0 && t.estado === "PLANEADA");
 
                   return (
-                    <Link
+                    <PastaCard
                       key={t.id}
                       href={`/turmas/${t.id}`}
-                      className="group flex flex-col justify-between rounded-[24px] border border-[#E5E3DC] bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#1C1D21]/30 hover:shadow-md"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-full bg-[#1C1D21] px-2.5 py-1 font-mono text-xs font-bold text-[#FBD34D]">
-                            {t.codigo}
-                          </span>
-                          <Badge cor={ESTADOS_TURMA[t.estado].cor}>{ESTADOS_TURMA[t.estado].nome}</Badge>
-                        </div>
-
-                        <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-2xl bg-[#F8F7F3] p-3 text-xs">
-                          <div>
-                            <div className="text-slate-500">Inscritos</div>
-                            <div className="mt-0.5 font-semibold text-[#1C1D21]">
-                              {inscritos}
-                              {t.vagas ? <span className="font-normal text-slate-500"> / {t.vagas}</span> : null}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-slate-500">Início</div>
-                            <div className="mt-0.5 font-semibold text-[#1C1D21]">
-                              {t.sessoes[0]
-                                ? formatData(dataSimples(diaLocal(t.sessoes[0].inicio)))
-                                : "Por agendar"}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Barra de ocupação de dois tons */}
-                        <div className="mt-3 rounded-2xl border border-[#ECEAE3] bg-white px-3.5 py-2.5 text-xs">
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500">Ocupação de vagas</span>
-                            <span className="font-semibold text-[#1C1D21]">
-                              {t.vagas ? `${pctOcupacao}%` : `${inscritos} inscrito(s)`}
-                            </span>
-                          </div>
-                          <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-[#ECEAE3]">
-                            <div className="bg-[#FBD34D]" style={{ width: `${pctOcupacao}%` }} />
-                            <div className="bg-[#1C1D21]" style={{ width: `${Math.max(0, 100 - pctOcupacao)}%` }} />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-between border-t border-dotted border-[#E2E0D8] pt-3 text-xs">
-                        <span className="text-slate-500">{t._count.sessoes} sessão(ões)</span>
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#1C1D21] group-hover:translate-x-0.5 transition-transform">
-                          Abrir turma <ArrowRight className="size-3.5" aria-hidden />
-                        </span>
-                      </div>
-                    </Link>
+                      variante={destaque ? "ouro" : "perola"}
+                      inativo={t.estado === "CANCELADA"}
+                      etiquetaTopo="Turma"
+                      badgeDireita={
+                        <Badge cor={ESTADOS_TURMA[t.estado].cor}>{ESTADOS_TURMA[t.estado].nome}</Badge>
+                      }
+                      previewPapel={inicioTexto}
+                      avatares={avatares}
+                      totalAvatares={inscritos}
+                      rotuloAvatares={inscritos > 0 ? "Formandos inscritos" : undefined}
+                      titulo={t.codigo}
+                      subtitulo={`${inscritos}${vagas > 0 ? ` de ${vagas} vagas` : " inscrito(s)"} · ${t._count.sessoes} sessão(ões)`}
+                      progressoPct={pctOcupacao}
+                      rodapeEsquerda={<span>{vagas > 0 ? "Ocupação" : "Calendário"}</span>}
+                      rodapeDireita={vagas > 0 ? `${pctOcupacao}%` : "Abrir →"}
+                    />
                   );
                 })}
               </GrelhaProgressiva>

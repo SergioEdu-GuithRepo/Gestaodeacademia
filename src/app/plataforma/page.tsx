@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BotaoAcao } from "@/app/(app)/configuracoes/forms";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
 import { LoginShowcase } from "@/components/login-showcase";
+import { PastaCaixa } from "@/components/pasta-card";
 import { Alerta, Badge, Button, Card, CardHeader } from "@/components/ui";
 import { urlBase } from "@/lib/configuracoes";
 import { formatData } from "@/lib/datas";
@@ -194,7 +195,7 @@ export default async function PlataformaPage({
             className="space-y-4"
             labelItem="centros"
           >
-            {centros.map((c) => {
+            {centros.map((c, idx) => {
               const admins = c.utilizadores.filter((u) => u.perfil === "ADMIN");
               const ativos = c.utilizadores.filter((u) => u.ativo);
               const suspenso = ativos.length === 0;
@@ -204,7 +205,13 @@ export default async function PlataformaPage({
               const instWa = cfg?.evolutionInstancia || nomeInstanciaPadrao(c.slug);
 
               return (
-                <Card key={c.id} className="space-y-4 p-6">
+                <PastaCaixa
+                  key={c.id}
+                  variante={!suspenso && idx === 0 ? "ouro" : "perola"}
+                  inativo={suspenso}
+                  previewPapel={`/p/${c.slug} · ${c._count.formacoes} formação(ões) · ${c._count.formandos} formando(s) · ${c._count.matriculas} matrícula(s)`}
+                >
+                  <div className="space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex items-start gap-3.5">
                       <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#1C1D21] text-[#FBD34D]">
@@ -311,7 +318,8 @@ export default async function PlataformaPage({
                       urlWebhook={cfg ? `${baseApp}/api/webhooks/evolution/${cfg.webhookToken}` : undefined}
                     />
                   </div>
-                </Card>
+                  </div>
+                </PastaCaixa>
               );
             })}
           </GrelhaProgressiva>

@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { ArrowUpRight, MessageCircle, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
+import { PastaCaixa } from "@/components/pasta-card";
 import { Badge, Button, Card, Input, LinkButton, Select, Vazio } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { dataSimples, hojeLocal } from "@/lib/datas";
@@ -279,31 +280,27 @@ export default async function FormandosPage({ searchParams }: { searchParams: Pr
           <Vazio>{filtrado ? "Nenhum formando corresponde aos filtros." : "Ainda não há formandos registados."}</Vazio>
         </Card>
       ) : (
-        <GrelhaProgressiva passo={10} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <GrelhaProgressiva passo={9} labelItem="formandos" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {linhas.map((f, idx) => {
             const emAtraso = f.m.resumo.parcelasEmAtraso > 0;
             const temDivida = f.m.resumo.divida > 0n;
             const pctInteresseCard = Math.max(12, Math.min(100, f.m.interesse.pontuacao));
 
             return (
-              <div
+              <PastaCaixa
                 key={f.id}
-                className="group flex flex-col justify-between rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-[0_2px_20px_-4px_rgba(28,29,33,0.05)] transition-all hover:border-zinc-300"
+                variante={idx === 0 && !emAtraso ? "ouro" : "perola"}
+                previewPapel={`${f.profissao ?? "Formando"} · ${f.m.formacoesCompradas} formação(ões) · Interesse ${f.m.interesse.pontuacao}/100`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <Link href={`/formandos/${f.id}`} className="flex min-w-0 items-center gap-3">
-                      <div
-                        className={cn(
-                          "flex size-11 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                          idx % 2 === 0 ? "bg-[#FBD34D] text-[#1C1D21]" : "bg-[#1C1D21] text-white",
-                        )}
-                      >
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#1C1D21] text-xs font-bold text-[#FBD34D]">
                         {iniciais(f.nome)}
                       </div>
                       <div className="min-w-0">
-                        <h3 className="truncate font-semibold text-[#1C1D21] group-hover:underline">{f.nome}</h3>
-                        <p className="truncate text-xs text-zinc-500">{f.profissao ?? "Formando"}</p>
+                        <h3 className="truncate font-bold text-[#1C1D21] hover:underline">{f.nome}</h3>
+                        <p className="truncate text-xs text-zinc-600">{f.profissao ?? "Formando"}</p>
                       </div>
                     </Link>
 
@@ -312,15 +309,15 @@ export default async function FormandosPage({ searchParams }: { searchParams: Pr
                     </Badge>
                   </div>
 
-                  {/* Barra bicolor estilo Referência 2 + Resumo */}
-                  <div className="mt-4 rounded-2xl bg-[#FAF9F5] p-3.5 text-xs">
+                  {/* Resumo financeiro e score de interesse */}
+                  <div className="mt-4 rounded-2xl bg-white/85 p-3.5 text-xs ring-1 ring-zinc-200/70">
                     <div className="flex items-center justify-between">
                       <span className="text-zinc-500">
                         Formações: <strong className="text-[#1C1D21]">{f.m.formacoesCompradas}</strong>
                       </span>
                       {verPagamentos ? (
                         temDivida ? (
-                          <span className={cn("font-semibold", emAtraso ? "text-red-600" : "text-[#1C1D21]")}>
+                          <span className={cn("font-bold", emAtraso ? "text-red-600" : "text-[#1C1D21]")}>
                             Dívida: {formatKz(f.m.resumo.divida)}
                           </span>
                         ) : (
@@ -333,17 +330,11 @@ export default async function FormandosPage({ searchParams }: { searchParams: Pr
                       )}
                     </div>
 
-                    <div className="mt-2.5 flex h-2 w-full gap-1 overflow-hidden rounded-full bg-[#ECEAE2]">
+                    <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200/80">
                       <div
-                        className="h-full rounded-full bg-[#FBD34D]"
+                        className={cn("h-full rounded-full", emAtraso ? "bg-red-500" : "bg-[#1C1D21]")}
                         style={{ width: `${pctInteresseCard}%` }}
                       />
-                      {pctInteresseCard < 100 && (
-                        <div
-                          className="h-full rounded-full bg-[#1C1D21]"
-                          style={{ width: `${100 - pctInteresseCard}%` }}
-                        />
-                      )}
                     </div>
 
                     <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-500">
@@ -357,24 +348,24 @@ export default async function FormandosPage({ searchParams }: { searchParams: Pr
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between pt-1 text-xs">
+                <div className="mt-4 flex items-center justify-between gap-2 pt-1 text-xs">
                   <a
                     href={linkWhatsapp(f.whatsapp)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#FBD34D] px-3 font-semibold text-[#1C1D21] transition-colors hover:bg-[#f5c82e]"
+                    className="inline-flex h-8.5 items-center gap-1.5 rounded-full bg-white px-3 font-semibold text-[#1C1D21] shadow-2xs ring-1 ring-zinc-200/80 transition-colors hover:bg-[#FAF9F5]"
                   >
-                    <MessageCircle className="size-3.5" aria-hidden /> {f.whatsapp}
+                    <MessageCircle className="size-3.5 text-emerald-600" aria-hidden /> {f.whatsapp}
                   </a>
 
                   <Link
                     href={`/formandos/${f.id}`}
-                    className="inline-flex h-8 items-center gap-1 rounded-full bg-[#1C1D21] px-3.5 font-medium text-white transition-colors hover:bg-zinc-800"
+                    className="inline-flex h-8.5 items-center gap-1 rounded-full bg-[#1C1D21] px-3.5 font-semibold text-white transition-colors hover:bg-zinc-800"
                   >
-                    Abrir ficha <ArrowUpRight className="size-3.5" aria-hidden />
+                    Abrir ficha <ArrowUpRight className="size-3.5 text-[#FBD34D]" aria-hidden />
                   </Link>
                 </div>
-              </div>
+              </PastaCaixa>
             );
           })}
         </GrelhaProgressiva>
