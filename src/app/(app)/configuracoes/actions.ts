@@ -419,9 +419,16 @@ const esquemaUtilizador = z.object({
   password,
 });
 
+const esquemaEditarUtilizador = z.object({
+  nome: z.string({ required_error: "Indique o nome." }).min(2, "Mínimo de 2 caracteres.").max(150),
+  email: z.string({ required_error: "Indique o email." }).email("Email inválido.").max(150),
+  perfil: perfil.optional(),
+});
+
 function revalidarUtilizadores() {
   revalidatePath(CAMINHO);
   revalidatePath("/utilizadores");
+  revalidatePath("/", "layout");
 }
 
 export async function criarUtilizador(_prev: EstadoForm, fd: FormData): Promise<EstadoForm> {
@@ -457,6 +464,54 @@ export async function criarUtilizador(_prev: EstadoForm, fd: FormData): Promise<
 async function haOutroAdmin(db: Awaited<ReturnType<typeof exigir>>["db"], excetoId: string) {
   const n = await db.user.count({ where: { perfil: "ADMIN", ativo: true, id: { not: excetoId } } });
   return n > 0;
+}
+
+export async function atualizarUtilizador(userId: string, _prev: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const { user, db } = await exigir("utilizadores:gerir");
+  const eu = userId === user.id;
+
+  const r = esquemaEditarUtilizador.safeParse({
+    nome: campo(fd, "nome") ?? undefined,
+    email: campo(fd, "email")?.toLowerCase() ?? undefined,
+    perfil: eu ? undefined : (campo(fd, "perfil") ?? undefined),
+  });
+  if (!r.success) return { erro: "Verifique os campos assinalados.", erros: errosZod(r.error) };
+
+  const alvo = await db.user.findFirst({
+    where: { id: userId },
+    select: { id: true, nome: true, email: true, perfil: true, ativo: true },
+  });
+  if (!alvo) return { erro: "Utilizador não encontrado." };
+
+  const novoPerfil: Perfil = eu ? alvo.perfil : ((r.data.perfil as Perfil | undefined) ?? alvo.perfil);
+  if (
+    alvo.nome === r.data.nome &&
+    alvo.email === r.data.email &&
+    alvo.perfil === novoPerfil
+  ) {
+    return { ok: "Sem alterações." };
+  }
+
+  if (alvo.perfil === "ADMIN" && novoPerfil !== "ADMIN" && alvo.ativo && !(await haOutroAdmin(db, alvo.id))) {
+    return { erro: "Tem de existir pelo menos um administrador ativo." };
+  }
+
+  try {
+    await db.user.update({
+      where: { id: alvo.id },
+      data: {
+        nome: r.data.nome,
+        email: r.data.email,
+        perfil: novoPerfil,
+      },
+    });
+  } catch (e) {
+    if (eUnicidade(e)) return { erros: { email: "Já existe um utilizador com este email." } };
+    throw e;
+  }
+
+  revalidarUtilizadores();
+  return { ok: `Dados de ${r.data.nome} atualizados.` };
 }
 
 export async function alterarPerfil(userId: string, _prev: EstadoForm, fd: FormData): Promise<EstadoForm> {

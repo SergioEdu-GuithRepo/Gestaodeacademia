@@ -1,23 +1,17 @@
 import { ShieldCheck } from "lucide-react";
-import { TbodyProgressivo } from "@/components/lista-progressiva";
-import { Badge, Card, CardHeader, Tabela, Td, Th } from "@/components/ui";
+import { GrelhaProgressiva } from "@/components/lista-progressiva";
+import { Card, CardHeader } from "@/components/ui";
 import { exigir } from "@/lib/auth";
 import { formatDataHora } from "@/lib/datas";
 import { NOMES_PERFIL } from "@/lib/rbac";
 import {
   alterarAtivo,
-  alterarPerfil,
+  atualizarUtilizador,
   criarUtilizador,
   redefinirPassword,
 } from "../configuracoes/actions";
-import { BotaoAcao, NovoUtilizadorForm, PasswordForm, PerfilForm } from "../configuracoes/forms";
-
-function iniciais(nome: string) {
-  const p = nome.trim().split(/\s+/).filter(Boolean);
-  if (p.length === 0) return "EQ";
-  if (p.length === 1) return p[0].slice(0, 2).toUpperCase();
-  return `${p[0][0]}${p[p.length - 1][0]}`.toUpperCase();
-}
+import { NovoUtilizadorForm } from "../configuracoes/forms";
+import { MembroEquipaCard } from "./membro-card";
 
 export async function GestaoUtilizadores({ meuId }: { meuId: string }) {
   const { user, db } = await exigir("utilizadores:gerir");
@@ -107,90 +101,39 @@ export async function GestaoUtilizadores({ meuId }: { meuId: string }) {
       </div>
 
       {/* Grelha Assimétrica de 2 Colunas */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_350px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_330px]">
         <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader
               titulo={`Membros da Equipa (${utilizadores.length})`}
-              descricao="Altere perfis de acesso, desative acessos ou redefina palavras-passe."
+              descricao="Edite nomes, emails ou perfis de acesso, desative contas ou redefina palavras-passe."
             />
-            <Tabela>
-              <thead>
-                <tr>
-                  <Th>Utilizador</Th>
-                  <Th>Perfil de Acesso</Th>
-                  <Th>Estado</Th>
-                  <Th>Último Acesso</Th>
-                  <Th>Segurança</Th>
-                </tr>
-              </thead>
-              <TbodyProgressivo passo={10} colSpan={5}>
+            <div className="p-4 sm:p-6">
+              <GrelhaProgressiva passo={10} labelItem="membros" className="space-y-3">
                 {utilizadores.map((u) => {
-                  const eu = u.id === meuId;
                   const acesso = ultimoAcesso.get(u.id);
                   return (
-                    <tr
+                    <MembroEquipaCard
                       key={u.id}
-                      className={`transition-colors ${u.ativo ? "hover:bg-[#FBD34D]/10" : "bg-zinc-50/70 opacity-75"}`}
-                    >
-                      <Td>
-                        <div className="flex items-center gap-3">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#1C1D21] text-xs font-bold text-[#FBD34D]">
-                            {iniciais(u.nome)}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="font-semibold text-zinc-900">
-                              {u.nome}{" "}
-                              {eu && (
-                                <span className="ml-1 rounded-full bg-[#FBD34D]/40 px-2 py-0.5 text-[10px] font-bold text-[#1C1D21]">
-                                  Você
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-xs break-all text-zinc-400">{u.email}</div>
-                          </div>
-                        </div>
-                      </Td>
-                      <Td>
-                        {eu ? (
-                          <Badge cor="azul">{NOMES_PERFIL[u.perfil]}</Badge>
-                        ) : (
-                          <PerfilForm acao={alterarPerfil.bind(null, u.id)} perfil={u.perfil} perfis={perfis} />
-                        )}
-                      </Td>
-                      <Td className="whitespace-nowrap">
-                        {u.ativo ? <Badge cor="verde">Ativo</Badge> : <Badge cor="cinza">Inativo</Badge>}
-                      </Td>
-                      <Td className="whitespace-nowrap text-xs text-zinc-500">
-                        {acesso ? formatDataHora(acesso) : "Sem registo"}
-                      </Td>
-                      <Td>
-                        <div className="space-y-1.5">
-                          {!eu &&
-                            (u.ativo ? (
-                              <BotaoAcao
-                                acao={alterarAtivo.bind(null, u.id, false)}
-                                rotulo="Desativar"
-                                variante="fantasma"
-                                pendenteRotulo="A desativar…"
-                                confirmar={`Desativar ${u.nome}? Deixa de conseguir entrar e as sessões abertas são terminadas.`}
-                              />
-                            ) : (
-                              <BotaoAcao
-                                acao={alterarAtivo.bind(null, u.id, true)}
-                                rotulo="Reativar"
-                                variante="secundario"
-                                pendenteRotulo="A reativar…"
-                              />
-                            ))}
-                          <PasswordForm acao={redefinirPassword.bind(null, u.id)} nome={u.nome} />
-                        </div>
-                      </Td>
-                    </tr>
+                      membro={{
+                        id: u.id,
+                        nome: u.nome,
+                        email: u.email,
+                        perfil: u.perfil,
+                        perfilNome: NOMES_PERFIL[u.perfil],
+                        ativo: u.ativo,
+                        ultimoAcessoTexto: acesso ? formatDataHora(acesso) : null,
+                        eu: u.id === meuId,
+                      }}
+                      perfis={perfis}
+                      acaoAtualizar={atualizarUtilizador.bind(null, u.id)}
+                      acaoAtivo={alterarAtivo.bind(null, u.id, !u.ativo)}
+                      acaoPassword={redefinirPassword.bind(null, u.id)}
+                    />
                   );
                 })}
-              </TbodyProgressivo>
-            </Tabela>
+              </GrelhaProgressiva>
+            </div>
           </Card>
 
           <Card>
