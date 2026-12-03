@@ -670,7 +670,7 @@ export default async function TurmaPage({
                 <FileSpreadsheet className="size-4 text-[#1C1D21]" aria-hidden />
                 <div className="mt-2">
                   <div className="text-xs font-bold text-[#1C1D21]">Pauta A4</div>
-                  <div className="text-[11px] text-slate-500">INEFOP e sala</div>
+                  <div className="text-[11px] text-slate-500">Registo em sala</div>
                 </div>
               </Link>
               <Link

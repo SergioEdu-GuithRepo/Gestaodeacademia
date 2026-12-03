@@ -129,7 +129,7 @@ export default async function FolhaPresencasPage({
               )}
             >
               <ClipboardList className="size-3.5 text-[#FBD34D]" aria-hidden />
-              Lista de Presenças (Sala / INEFOP)
+              Lista de Presenças (Sala de Aula)
             </Link>
             {verPagamentos && (
               <Link
@@ -176,7 +176,7 @@ export default async function FolhaPresencasPage({
               <div className="inline-block rounded-full bg-[#FBD34D] px-3.5 py-1 text-xs font-extrabold tracking-wide text-[#1C1D21] uppercase">
                 {modo === "pauta"
                   ? "Pauta Pedagógica e Financeira"
-                  : "Folha Oficial de Presenças · Sala / INEFOP"}
+                  : "Folha Oficial de Presenças · Sala de Aula"}
               </div>
               <div className="mt-1.5 text-xs text-zinc-600">
                 Data de emissão: <strong>{formatData(hoje)}</strong> · Turma{" "}
