@@ -2,7 +2,6 @@ import {
   AlertTriangle,
   Building2,
   Crown,
-  ExternalLink,
   LogIn,
   LogOut,
   ShieldCheck,
@@ -14,7 +13,6 @@ import Link from "next/link";
 import { BotaoAcao, RelatoriosIaConfigForm } from "@/app/(app)/configuracoes/forms";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
 import { LoginShowcase } from "@/components/login-showcase";
-import { PastaCaixa } from "@/components/pasta-card";
 import { Alerta, Badge, Button, Card, CardHeader } from "@/components/ui";
 import { urlBase } from "@/lib/configuracoes";
 import { diaLocal, formatData } from "@/lib/datas";
@@ -42,6 +40,7 @@ import {
   renovarSubscricaoCentro,
   sairSuperAdmin,
 } from "./actions";
+import { CentroPastaExpansivel } from "./centro-pasta";
 import {
   ConfigWhatsappCentroSuperAdminForm,
   LoginSuperAdminForm,
@@ -281,14 +280,20 @@ export default async function PlataformaPage({
           <NovoCentroForm acao={criarCentro} urlBaseApp={baseApp} />
         </Card>
 
-        {/* Lista de centros (10 em 10) */}
+        {/* Lista agrupada de centros em grelha de pastas compactas (expande ao clicar) */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between px-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <h2 className="text-base font-semibold text-[#1C1D21]">Centros de Formação ({centros.length})</h2>
-            <span className="text-xs text-zinc-500">Planos, limites de uso, renovações e acesso direto</span>
+            <span className="text-xs text-zinc-500">
+              Clique numa academia para expandir planos, IA, WhatsApp e credenciais
+            </span>
           </div>
 
-          <GrelhaProgressiva passo={10} className="space-y-5" labelItem="centros">
+          <GrelhaProgressiva
+            passo={12}
+            className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3"
+            labelItem="centros"
+          >
             {centros.map((c, idx) => {
               const admins = c.utilizadores.filter((u) => u.perfil === "ADMIN");
               const ativos = c.utilizadores.filter((u) => u.ativo);
@@ -298,87 +303,65 @@ export default async function PlataformaPage({
               const modoWa = cfg?.whatsappModo ?? "SIMULACAO";
               const instWa = cfg?.evolutionInstancia || nomeInstanciaPadrao(c.slug);
               const sub = resumirSubscricao(c, agora);
+              const renovacaoTexto = c.renovacaoEm
+                ? `${formatData(c.renovacaoEm)}${
+                    sub.diasRestantes !== null
+                      ? sub.diasRestantes < 0
+                        ? ` (vencida há ${Math.abs(sub.diasRestantes)}d)`
+                        : ` (${sub.diasRestantes}d)`
+                      : ""
+                  }`
+                : undefined;
+              const renovacaoTom = sub.vencida ? "erro" : sub.aVencerEmBreve ? "aviso" : "normal";
 
               return (
-                <PastaCaixa
+                <CentroPastaExpansivel
                   key={c.id}
-                  variante={!suspenso && idx === 0 ? "ouro" : "perola"}
-                  inativo={suspenso}
-                  previewPapel={`${NOMES_PLANO[c.plano]} (${formatKz(c.valorMensalCentimos)}/mês) · /p/${c.slug} · ${c._count.formandos} formando(s) · ${c.turmas.length} turma(s) ativa(s)`}
+                  nome={c.nome}
+                  slug={c.slug}
+                  criadoEm={formatData(c.createdAt)}
+                  planoNome={NOMES_PLANO[c.plano]}
+                  estadoNome={NOMES_ESTADO_SUBSCRICAO[sub.estadoEfetivo]}
+                  estadoCor={CORES_ESTADO_SUBSCRICAO[sub.estadoEfetivo]}
+                  valorMensal={`${formatKz(c.valorMensalCentimos)}/mês`}
+                  renovacaoTexto={renovacaoTexto}
+                  renovacaoTom={renovacaoTom}
+                  notasSubscricao={c.notasSubscricao}
+                  formandosCount={c._count.formandos}
+                  utilizadoresAtivos={ativos.length}
+                  turmasAtivas={c.turmas.length}
+                  modulos={{
+                    whatsapp: c.moduloWhatsapp,
+                    portais: c.moduloPortais,
+                    campanhas: c.moduloCampanhas,
+                    ia: c.moduloIa,
+                  }}
+                  suspenso={suspenso}
+                  destaqueInicial={idx === 0}
+                  acoesTopo={
+                    <>
+                      {!suspenso && (
+                        <form action={entrarComoAdminCentro.bind(null, c.id)}>
+                          <Button type="submit" variante="primario">
+                            <LogIn className="size-4 text-[#FBD34D]" aria-hidden /> Entrar no Painel
+                          </Button>
+                        </form>
+                      )}
+                      <BotaoAcao
+                        acao={alterarEstadoCentro.bind(null, c.id, suspenso)}
+                        rotulo={suspenso ? "Reativar centro" : "Suspender centro"}
+                        pendenteRotulo="A atualizar…"
+                        variante={suspenso ? "primario" : "perigo"}
+                        confirmar={
+                          suspenso
+                            ? `Reativar o acesso de todos os utilizadores de "${c.nome}"?`
+                            : `Suspender "${c.nome}"? Todos os utilizadores deste centro serão desativados e as sessões abertas terminadas.`
+                        }
+                      />
+                    </>
+                  }
                 >
                   <div className="space-y-4">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div className="flex items-start gap-3.5">
-                        <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#1C1D21] text-[#FBD34D]">
-                          <Building2 className="size-5" aria-hidden />
-                        </div>
-                        <div className="space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base font-bold text-[#1C1D21]">{c.nome}</h3>
-                            <Badge cor="azul">{NOMES_PLANO[c.plano]}</Badge>
-                            <Badge cor={CORES_ESTADO_SUBSCRICAO[sub.estadoEfetivo]}>
-                              {NOMES_ESTADO_SUBSCRICAO[sub.estadoEfetivo]}
-                            </Badge>
-                            <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-[#1C1D21] ring-1 ring-zinc-200/80">
-                              {formatKz(c.valorMensalCentimos)}/mês
-                            </span>
-                            {c.renovacaoEm && (
-                              <span
-                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                  sub.vencida
-                                    ? "bg-red-100 text-red-700"
-                                    : sub.aVencerEmBreve
-                                      ? "bg-amber-100 text-amber-800"
-                                      : "bg-white/80 text-zinc-600 ring-1 ring-zinc-200/70"
-                                }`}
-                              >
-                                Renovação: {formatData(c.renovacaoEm)}
-                                {sub.diasRestantes !== null
-                                  ? sub.diasRestantes < 0
-                                    ? ` (vencida há ${Math.abs(sub.diasRestantes)}d)`
-                                    : ` (${sub.diasRestantes}d)`
-                                  : ""}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-zinc-600">
-                            Slug: <code className="font-mono font-semibold text-[#1C1D21]">{c.slug}</code> · Criado em{" "}
-                            {formatData(c.createdAt)} · Catálogo:{" "}
-                            <Link
-                              href={`/p/${c.slug}`}
-                              target="_blank"
-                              className="inline-flex items-center gap-1 font-semibold text-[#1C1D21] hover:underline"
-                            >
-                              /p/{c.slug} <ExternalLink className="size-3" aria-hidden />
-                            </Link>
-                          </p>
-                          {c.notasSubscricao && (
-                            <p className="text-xs font-medium text-zinc-600">Nota: {c.notasSubscricao}</p>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {!suspenso && (
-                          <form action={entrarComoAdminCentro.bind(null, c.id)}>
-                            <Button type="submit" variante="primario">
-                              <LogIn className="size-4 text-[#FBD34D]" aria-hidden /> Entrar no Painel
-                            </Button>
-                          </form>
-                        )}
-                        <BotaoAcao
-                          acao={alterarEstadoCentro.bind(null, c.id, suspenso)}
-                          rotulo={suspenso ? "Reativar centro" : "Suspender centro"}
-                          pendenteRotulo="A atualizar…"
-                          variante={suspenso ? "primario" : "perigo"}
-                          confirmar={
-                            suspenso
-                              ? `Reativar o acesso de todos os utilizadores de "${c.nome}"?`
-                              : `Suspender "${c.nome}"? Todos os utilizadores deste centro serão desativados e as sessões abertas terminadas.`
-                          }
-                        />
-                      </div>
-                    </div>
 
                     {/* Uso dos Limites do Plano + Módulos Ativos */}
                     <div className="grid gap-4 rounded-2xl border border-zinc-200/80 bg-white/90 p-4 text-xs lg:grid-cols-[1.2fr_1fr]">
@@ -496,7 +479,7 @@ export default async function PlataformaPage({
                       />
                     </div>
                   </div>
-                </PastaCaixa>
+                </CentroPastaExpansivel>
               );
             })}
           </GrelhaProgressiva>
