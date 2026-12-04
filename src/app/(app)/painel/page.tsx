@@ -200,29 +200,13 @@ export default async function PainelPage() {
         {/* Coluna Principal */}
         <div className="min-w-0 space-y-6">
           {/* Saudação Editorial */}
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
-                Olá, {primeiroNome} <span aria-hidden>👋</span>
-              </h1>
-              <p className="mt-1 text-sm text-zinc-500">
-                Panorama de tesouraria, cobranças e honorários de formadores
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/financeiro?tab=despesas"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#1C1D21] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-zinc-800"
-              >
-                <Plus className="size-4 text-[#FBD34D]" aria-hidden /> Registar despesa
-              </Link>
-              <Link
-                href="/financeiro"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-zinc-800 shadow-2xs transition-colors hover:bg-zinc-50"
-              >
-                Abrir Caixa completo <ArrowUpRight className="size-3.5" aria-hidden />
-              </Link>
-            </div>
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
+              Olá, {primeiroNome} <span aria-hidden>👋</span>
+            </h1>
+            <p className="mt-1 text-sm text-zinc-500">
+              Panorama de tesouraria, cobranças e honorários de formadores
+            </p>
           </div>
 
           {mensagensFalhadas > 0 && (
@@ -623,29 +607,13 @@ export default async function PainelPage() {
         {/* Coluna Principal */}
         <div className="min-w-0 space-y-6">
           {/* Saudação Editorial */}
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
-                Olá, {primeiroNome} <span aria-hidden>👋</span>
-              </h1>
-              <p className="mt-1 text-sm text-zinc-500">
-                Captação de leads, matrículas, acompanhamento de formandos e campanhas
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/matriculas/nova"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#1C1D21] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-zinc-800"
-              >
-                <Plus className="size-4 text-[#FBD34D]" aria-hidden /> Nova Matrícula
-              </Link>
-              <Link
-                href="/formandos/novo"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-zinc-800 shadow-2xs transition-colors hover:bg-zinc-50"
-              >
-                <Plus className="size-3.5" aria-hidden /> Novo Formando
-              </Link>
-            </div>
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
+              Olá, {primeiroNome} <span aria-hidden>👋</span>
+            </h1>
+            <p className="mt-1 text-sm text-zinc-500">
+              Captação de leads, matrículas, acompanhamento de formandos e campanhas
+            </p>
           </div>
 
           {mensagensFalhadas > 0 && (
@@ -1121,35 +1089,13 @@ export default async function PainelPage() {
         {/* Coluna Principal */}
         <div className="min-w-0 space-y-6">
           {/* Saudação Editorial */}
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
-                Olá, {primeiroNome} <span aria-hidden>👋</span>
-              </h1>
-              <p className="mt-1 text-sm text-zinc-500">
-                Coordenação pedagógica de turmas, calendário de sessões, corpo docente e salas
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/turmas/nova"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#1C1D21] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-zinc-800"
-              >
-                <Plus className="size-4 text-[#FBD34D]" aria-hidden /> Nova turma
-              </Link>
-              <Link
-                href="/formadores/novo"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-zinc-800 shadow-2xs transition-colors hover:bg-zinc-50"
-              >
-                + Novo formador
-              </Link>
-              <Link
-                href="/formacoes/nova"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-zinc-800 shadow-2xs transition-colors hover:bg-zinc-50"
-              >
-                + Nova formação
-              </Link>
-            </div>
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
+              Olá, {primeiroNome} <span aria-hidden>👋</span>
+            </h1>
+            <p className="mt-1 text-sm text-zinc-500">
+              Coordenação pedagógica de turmas, calendário de sessões, corpo docente e salas
+            </p>
           </div>
 
           {/* Bloco de Métrica Principal + Pílulas Proporcionais (Referências 2 e 3) */}
@@ -1618,35 +1564,13 @@ export default async function PainelPage() {
       {/* Coluna Principal */}
       <div className="min-w-0 space-y-6">
         {/* Saudação Editorial */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
-              Olá, {primeiroNome} <span aria-hidden>👋</span>
-            </h1>
-            <p className="mt-1 text-sm text-zinc-500">
-              Direção geral de tesouraria, vendas, ensino e equipa de <strong>{user.tenant.nome}</strong>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/matriculas/nova"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#1C1D21] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-zinc-800"
-            >
-              <Plus className="size-4 text-[#FBD34D]" aria-hidden /> Nova matrícula
-            </Link>
-            <Link
-              href="/financeiro"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-zinc-800 shadow-2xs transition-colors hover:bg-zinc-50"
-            >
-              Caixa e Finanças <ArrowUpRight className="size-3.5" aria-hidden />
-            </Link>
-            <Link
-              href="/configuracoes"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-zinc-800 shadow-2xs transition-colors hover:bg-zinc-50"
-            >
-              <Settings className="size-3.5 text-zinc-500" aria-hidden /> Configurações
-            </Link>
-          </div>
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
+            Olá, {primeiroNome} <span aria-hidden>👋</span>
+          </h1>
+          <p className="mt-1 text-sm text-zinc-500">
+            Direção geral de tesouraria, vendas, ensino e equipa de <strong>{user.tenant.nome}</strong>
+          </p>
         </div>
 
         {mensagensFalhadas > 0 && (
