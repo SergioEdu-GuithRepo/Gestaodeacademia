@@ -222,10 +222,10 @@ export function PastaCard({
               >
                 <div
                   className={cn(
-                    "barra-fill-anim h-full w-full rounded-full",
+                    "barra-fill-anim h-full rounded-full",
                     isCarvao ? "bg-[#FBD34D]" : "bg-[#1C1D21]",
                   )}
-                  style={{ transform: `scaleX(${Math.max(0.04, Math.min(1, progressoPct / 100))})` }}
+                  style={{ width: `${Math.max(4, Math.min(100, progressoPct))}%` }}
                 />
               </div>
             )}

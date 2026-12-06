@@ -95,8 +95,8 @@ export function BarraProgressoEditorial({
   return (
     <div className={cn("w-full overflow-hidden rounded-full", trilho, altura, className)}>
       <div
-        className={cn("barra-fill-anim h-full w-full rounded-full", cor)}
-        style={{ transform: `scaleX(${Math.max(0.03, clamped / 100)})` }}
+        className={cn("barra-fill-anim h-full rounded-full", cor)}
+        style={{ width: `${Math.max(3, clamped)}%` }}
       />
     </div>
   );
