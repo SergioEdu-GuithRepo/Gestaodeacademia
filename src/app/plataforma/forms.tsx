@@ -413,12 +413,14 @@ export function PlanoCentroForm({
   acaoRenovar90,
   acaoRenovar365,
   valores,
+  abertoPorDefeito = false,
 }: {
   acaoGuardar: Acao;
   acaoRenovar30: Acao;
   acaoRenovar90: Acao;
   acaoRenovar365: Acao;
   valores: ValoresPlanoCentro;
+  abertoPorDefeito?: boolean;
 }) {
   const { estado, pendente, ref, onSubmit } = useFormAcao(acaoGuardar);
   const [estadoRenovar, setEstadoRenovar] = useState<EstadoForm>(undefined);
@@ -461,13 +463,16 @@ export function PlanoCentroForm({
   const e = estado?.erros ?? {};
 
   return (
-    <details className="rounded-2xl border border-zinc-200/80 bg-white/90 p-4 text-sm ring-1 ring-zinc-200/60">
-      <summary className="flex cursor-pointer items-center justify-between gap-2 text-xs font-bold text-[#1C1D21] select-none">
+    <details
+      open={abertoPorDefeito}
+      className="rounded-3xl border border-zinc-200/70 bg-white p-5 text-sm shadow-[0_2px_20px_-4px_rgba(28,29,33,0.05)]"
+    >
+      <summary className="flex cursor-pointer items-center justify-between gap-2 text-sm font-bold text-[#1C1D21] select-none">
         <span className="inline-flex items-center gap-2">
           <Crown className="size-4 text-amber-500" aria-hidden />
-          Gerir Plano, Limites, Módulos e Renovação
+          Plano, Limites, Módulos e Renovação
         </span>
-        <span className="text-[11px] font-medium text-zinc-400">Expandir</span>
+        <span className="text-xs font-medium text-zinc-400">Mostrar / ocultar</span>
       </summary>
 
       <div className="mt-4 space-y-4 border-t border-dotted border-zinc-200 pt-4">

@@ -207,6 +207,7 @@ export async function alterarEstadoCentro(
   });
 
   revalidatePath(CAMINHO);
+  revalidatePath(`${CAMINHO}/centros/${tenantId}`);
   return {
     ok: ativar
       ? `Centro "${tenant.nome}" reativado (utilizadores ativos).`
@@ -250,6 +251,7 @@ export async function redefinirAdminCentro(
   }
 
   revalidatePath(CAMINHO);
+  revalidatePath(`${CAMINHO}/centros/${tenantId}`);
   return { ok: `Credenciais de ${email} definidas com sucesso (senha: ${novaPass}).` };
 }
 
@@ -284,6 +286,7 @@ export async function guardarWhatsappCentroSuperAdmin(
     });
 
     revalidatePath(CAMINHO);
+    revalidatePath(`${CAMINHO}/centros/${tenantId}`);
     return { ok: `Configuração WhatsApp de "${tenant.nome}" atualizada.` };
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Erro ao guardar configuração." };
@@ -368,6 +371,7 @@ export async function guardarPlanoCentro(
   });
 
   revalidatePath(CAMINHO);
+  revalidatePath(`${CAMINHO}/centros/${tenantId}`);
   revalidatePath("/", "layout");
   return { ok: `Plano e limites de "${tenant.nome}" atualizados com sucesso.` };
 }
@@ -405,6 +409,7 @@ export async function renovarSubscricaoCentro(
   });
 
   revalidatePath(CAMINHO);
+  revalidatePath(`${CAMINHO}/centros/${tenantId}`);
   revalidatePath("/", "layout");
   return { ok: `Subscrição de "${tenant.nome}" renovada por +${dias} dias.` };
 }
@@ -522,6 +527,7 @@ export async function guardarIaCentroSuperAdmin(
   });
 
   revalidatePath(CAMINHO);
+  revalidatePath(`${CAMINHO}/centros/${tenantId}`);
   revalidatePath("/inteligencia");
   return { ok: `Configuração de Relatórios IA (Claude) de "${tenant.nome}" guardada.` };
 }

@@ -2,23 +2,21 @@ import {
   AlertTriangle,
   Building2,
   Crown,
-  LogIn,
   LogOut,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { BotaoAcao, RelatoriosIaConfigForm } from "@/app/(app)/configuracoes/forms";
 import { GrelhaProgressiva } from "@/components/lista-progressiva";
 import { LoginShowcase } from "@/components/login-showcase";
+import { PastaCard } from "@/components/pasta-card";
 import { Alerta, Badge, Button, Card, CardHeader } from "@/components/ui";
 import { urlBase } from "@/lib/configuracoes";
-import { diaLocal, formatData } from "@/lib/datas";
+import { formatData } from "@/lib/datas";
 import { prisma } from "@/lib/db";
-import { nomeInstanciaPadrao, temEvolutionGlobal } from "@/lib/mensagens/config";
-import { centimosParaInput, formatKz } from "@/lib/money";
+import { temEvolutionGlobal } from "@/lib/mensagens/config";
+import { formatKz } from "@/lib/money";
 import {
   CORES_ESTADO_SUBSCRICAO,
   NOMES_ESTADO_SUBSCRICAO,
@@ -26,61 +24,11 @@ import {
   calcularMrrPlataforma,
   resumirSubscricao,
 } from "@/lib/planos";
-import { decifrar, mascarar } from "@/lib/segredos";
 import { autenticadoSuperAdmin } from "@/lib/superadmin";
-import {
-  alterarEstadoCentro,
-  criarCentro,
-  entrarComoAdminCentro,
-  entrarSuperAdmin,
-  guardarIaCentroSuperAdmin,
-  guardarPlanoCentro,
-  guardarWhatsappCentroSuperAdmin,
-  redefinirAdminCentro,
-  renovarSubscricaoCentro,
-  sairSuperAdmin,
-} from "./actions";
-import { CentroPastaExpansivel } from "./centro-pasta";
-import {
-  ConfigWhatsappCentroSuperAdminForm,
-  LoginSuperAdminForm,
-  NovoCentroForm,
-  PlanoCentroForm,
-  RedefinirAdminForm,
-} from "./forms";
+import { criarCentro, entrarSuperAdmin, sairSuperAdmin } from "./actions";
+import { LoginSuperAdminForm, NovoCentroForm } from "./forms";
 
 export const metadata = { title: "Painel da Plataforma (Super-Admin)" };
-
-function BarraUso({
-  rotulo,
-  atual,
-  limite,
-}: {
-  rotulo: string;
-  atual: number;
-  limite: number | null;
-}) {
-  const pct = limite && limite > 0 ? Math.min(100, Math.round((atual * 100) / limite)) : 0;
-  const perto = limite !== null && pct >= 85;
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-[11px]">
-        <span className="text-zinc-500">{rotulo}</span>
-        <span className={`font-bold ${perto ? "text-red-600" : "text-[#1C1D21]"}`}>
-          {atual} / {limite !== null ? limite : "∞"}
-        </span>
-      </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200/80">
-        <div
-          className={`h-full rounded-full ${
-            limite === null ? "bg-emerald-500/60" : perto ? "bg-red-500" : "bg-[#1C1D21]"
-          }`}
-          style={{ width: limite === null ? "28%" : `${Math.max(4, pct)}%` }}
-        />
-      </div>
-    </div>
-  );
-}
 
 export default async function PlataformaPage({
   searchParams,
@@ -124,18 +72,14 @@ export default async function PlataformaPage({
   const centros = await prisma.tenant.findMany({
     orderBy: { createdAt: "desc" },
     include: {
-      configuracao: true,
       utilizadores: {
-        orderBy: { createdAt: "asc" },
-        select: { id: true, nome: true, email: true, perfil: true, ativo: true },
+        select: { ativo: true },
       },
       _count: {
         select: {
-          formacoes: true,
           turmas: true,
           formandos: true,
           matriculas: true,
-          leads: true,
         },
       },
       turmas: {
@@ -161,7 +105,7 @@ export default async function PlataformaPage({
             </div>
             <div>
               <h1 className="text-lg font-semibold tracking-tight text-[#1C1D21]">
-                Painel Super-Admin · Planos & Centros
+                Painel Super-Admin · Planos &amp; Centros
               </h1>
             </div>
           </div>
@@ -182,7 +126,7 @@ export default async function PlataformaPage({
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1400px] space-y-6 px-4 py-8 sm:px-8">
+      <main className="pagina-enter mx-auto max-w-[1400px] space-y-6 px-4 py-8 sm:px-8">
         {erro && <Alerta>{erro}</Alerta>}
 
         {/* KPIs Executivos SaaS (MRR, ARR, Centros Ativos e Alertas de Renovação) */}
@@ -259,7 +203,7 @@ export default async function PlataformaPage({
             <span className="font-bold text-[#1C1D21]">Distribuição de Planos:</span>
             <Badge cor="cinza">Essencial: {financeiro.porPlano.ESSENCIAL}</Badge>
             <Badge cor="amarelo">Profissional: {financeiro.porPlano.PROFISSIONAL}</Badge>
-            <Badge cor="azul">Direção & IA: {financeiro.porPlano.DIRECAO_IA}</Badge>
+            <Badge cor="azul">Direção &amp; IA: {financeiro.porPlano.DIRECAO_IA}</Badge>
             {financeiro.porPlano.PERSONALIZADO > 0 && (
               <Badge cor="verde">Personalizado: {financeiro.porPlano.PERSONALIZADO}</Badge>
             )}
@@ -280,12 +224,12 @@ export default async function PlataformaPage({
           <NovoCentroForm acao={criarCentro} urlBaseApp={baseApp} />
         </Card>
 
-        {/* Lista agrupada de centros em grelha de pastas compactas (expande ao clicar) */}
+        {/* Grelha de Pastas das Academias — clique abre página individual /plataforma/centros/[id] */}
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <h2 className="text-base font-semibold text-[#1C1D21]">Centros de Formação ({centros.length})</h2>
             <span className="text-xs text-zinc-500">
-              Clique numa academia para expandir planos, IA, WhatsApp e credenciais
+              Clique numa academia para abrir a gestão completa de planos, IA, WhatsApp e acesso
             </span>
           </div>
 
@@ -295,190 +239,49 @@ export default async function PlataformaPage({
             labelItem="centros"
           >
             {centros.map((c) => {
-              const admins = c.utilizadores.filter((u) => u.perfil === "ADMIN");
-              const ativos = c.utilizadores.filter((u) => u.ativo);
-              const suspenso = ativos.length === 0 || c.estadoSubscricao === "SUSPENSA";
-              const adminPrincipal = admins[0];
-              const cfg = c.configuracao;
-              const modoWa = cfg?.whatsappModo ?? "SIMULACAO";
-              const instWa = cfg?.evolutionInstancia || nomeInstanciaPadrao(c.slug);
+              const ativos = c.utilizadores.filter((u) => u.ativo).length;
+              const suspenso = ativos === 0 || c.estadoSubscricao === "SUSPENSA";
               const sub = resumirSubscricao(c, agora);
-              const renovacaoTexto = c.renovacaoEm
-                ? `${formatData(c.renovacaoEm)}${
-                    sub.diasRestantes !== null
-                      ? sub.diasRestantes < 0
-                        ? ` (vencida há ${Math.abs(sub.diasRestantes)}d)`
-                        : ` (${sub.diasRestantes}d)`
-                      : ""
-                  }`
-                : undefined;
-              const renovacaoTom = sub.vencida ? "erro" : sub.aVencerEmBreve ? "aviso" : "normal";
+              const pctUsoFormandos =
+                c.limiteFormandos && c.limiteFormandos > 0
+                  ? Math.min(100, Math.round((c._count.formandos * 100) / c.limiteFormandos))
+                  : undefined;
+
+              const modulosAtivos = [
+                c.moduloWhatsapp && "WA",
+                c.moduloPortais && "Portais",
+                c.moduloCampanhas && "Campanhas",
+                c.moduloIa && "IA",
+              ].filter(Boolean) as string[];
 
               return (
-                <CentroPastaExpansivel
+                <PastaCard
                   key={c.id}
-                  nome={c.nome}
-                  slug={c.slug}
-                  criadoEm={formatData(c.createdAt)}
-                  planoNome={NOMES_PLANO[c.plano]}
-                  estadoNome={NOMES_ESTADO_SUBSCRICAO[sub.estadoEfetivo]}
-                  estadoCor={CORES_ESTADO_SUBSCRICAO[sub.estadoEfetivo]}
-                  valorMensal={`${formatKz(c.valorMensalCentimos)}/mês`}
-                  renovacaoTexto={renovacaoTexto}
-                  renovacaoTom={renovacaoTom}
-                  notasSubscricao={c.notasSubscricao}
-                  formandosCount={c._count.formandos}
-                  utilizadoresAtivos={ativos.length}
-                  turmasAtivas={c.turmas.length}
-                  modulos={{
-                    whatsapp: c.moduloWhatsapp,
-                    portais: c.moduloPortais,
-                    campanhas: c.moduloCampanhas,
-                    ia: c.moduloIa,
-                  }}
-                  suspenso={suspenso}
-                  acoesTopo={
-                    <>
-                      {!suspenso && (
-                        <form action={entrarComoAdminCentro.bind(null, c.id)}>
-                          <Button type="submit" variante="primario">
-                            <LogIn className="size-4 text-[#FBD34D]" aria-hidden /> Entrar no Painel
-                          </Button>
-                        </form>
-                      )}
-                      <BotaoAcao
-                        acao={alterarEstadoCentro.bind(null, c.id, suspenso)}
-                        rotulo={suspenso ? "Reativar centro" : "Suspender centro"}
-                        pendenteRotulo="A atualizar…"
-                        variante={suspenso ? "primario" : "perigo"}
-                        confirmar={
-                          suspenso
-                            ? `Reativar o acesso de todos os utilizadores de "${c.nome}"?`
-                            : `Suspender "${c.nome}"? Todos os utilizadores deste centro serão desativados e as sessões abertas terminadas.`
-                        }
-                      />
-                    </>
+                  href={`/plataforma/centros/${c.id}`}
+                  variante={!suspenso ? "ouro" : "perola"}
+                  inativo={suspenso}
+                  etiquetaTopo={NOMES_PLANO[c.plano]}
+                  badgeDireita={
+                    <Badge cor={CORES_ESTADO_SUBSCRICAO[sub.estadoEfetivo]}>
+                      {NOMES_ESTADO_SUBSCRICAO[sub.estadoEfetivo]}
+                    </Badge>
                   }
-                >
-                  <div className="space-y-4">
-
-                    {/* Uso dos Limites do Plano + Módulos Ativos */}
-                    <div className="grid gap-4 rounded-2xl border border-zinc-200/80 bg-white/90 p-4 text-xs lg:grid-cols-[1.2fr_1fr]">
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        <BarraUso rotulo="Formandos" atual={c._count.formandos} limite={c.limiteFormandos} />
-                        <BarraUso rotulo="Utilizadores ativos" atual={ativos.length} limite={c.limiteUtilizadores} />
-                        <BarraUso rotulo="Turmas ativas" atual={c.turmas.length} limite={c.limiteTurmasAtivas} />
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5 border-t border-dotted border-zinc-200 pt-3 lg:justify-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4">
-                        <Badge cor={c.moduloWhatsapp ? "verde" : "cinza"}>
-                          WhatsApp: {c.moduloWhatsapp ? "ON" : "OFF"}
-                        </Badge>
-                        <Badge cor={c.moduloPortais ? "verde" : "cinza"}>
-                          Portais: {c.moduloPortais ? "ON" : "OFF"}
-                        </Badge>
-                        <Badge cor={c.moduloCampanhas ? "verde" : "cinza"}>
-                          Campanhas: {c.moduloCampanhas ? "ON" : "OFF"}
-                        </Badge>
-                        <Badge cor={c.moduloIa ? "azul" : "cinza"}>IA Claude: {c.moduloIa ? "ON" : "OFF"}</Badge>
-                      </div>
-                    </div>
-
-                    {/* Gestão de Plano & Limites */}
-                    <PlanoCentroForm
-                      acaoGuardar={guardarPlanoCentro.bind(null, c.id)}
-                      acaoRenovar30={renovarSubscricaoCentro.bind(null, c.id, 30)}
-                      acaoRenovar90={renovarSubscricaoCentro.bind(null, c.id, 90)}
-                      acaoRenovar365={renovarSubscricaoCentro.bind(null, c.id, 365)}
-                      valores={{
-                        tenantId: c.id,
-                        plano: c.plano,
-                        estadoSubscricao: c.estadoSubscricao,
-                        valorMensalInput: centimosParaInput(c.valorMensalCentimos),
-                        renovacaoIso: c.renovacaoEm ? diaLocal(c.renovacaoEm) : "",
-                        limiteFormandos: c.limiteFormandos,
-                        limiteUtilizadores: c.limiteUtilizadores,
-                        limiteTurmasAtivas: c.limiteTurmasAtivas,
-                        moduloWhatsapp: c.moduloWhatsapp,
-                        moduloPortais: c.moduloPortais,
-                        moduloCampanhas: c.moduloCampanhas,
-                        moduloIa: c.moduloIa,
-                        notasSubscricao: c.notasSubscricao ?? "",
-                      }}
-                    />
-
-                    {/* Configuração exclusiva Super-Admin: Relatórios IA (Claude) */}
-                    <details className="rounded-2xl border border-zinc-200/80 bg-white/90 text-sm ring-1 ring-zinc-200/60">
-                      <summary className="flex cursor-pointer items-center justify-between gap-2 p-4 text-xs font-bold text-[#1C1D21] select-none">
-                        <span className="inline-flex items-center gap-2">
-                          <Sparkles className="size-4 text-amber-500" aria-hidden />
-                          Relatórios IA (Claude) · Agendamento, Destinatários e Chaves
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <Badge cor={c.moduloIa && (cfg?.iaAtiva ?? true) ? "verde" : "cinza"}>
-                            {c.moduloIa
-                              ? cfg?.iaAtiva === false
-                                ? "Agendamento pausado"
-                                : "Ativo"
-                              : "Desativado no plano"}
-                          </Badge>
-                        </div>
-                      </summary>
-                      <div className="border-t border-dotted border-zinc-200">
-                        {!c.moduloIa && (
-                          <div className="px-6 pt-4">
-                            <Alerta tipo="aviso">
-                              O módulo de Relatórios IA está desligado no plano atual deste centro. Ative{" "}
-                              <strong>Relatórios IA (Claude)</strong> acima em &ldquo;Gerir Plano&rdquo; para liberar o
-                              acesso da academia.
-                            </Alerta>
-                          </div>
-                        )}
-                        <RelatoriosIaConfigForm
-                          acao={guardarIaCentroSuperAdmin.bind(null, c.id)}
-                          valores={{
-                            iaAtiva: cfg?.iaAtiva ?? true,
-                            temChaveClaudePropria: Boolean(cfg?.anthropicApiKey),
-                            chaveClaudeMascarada: mascarar(decifrar(cfg?.anthropicApiKey ?? null)),
-                            temChaveClaudeGlobal: Boolean(process.env.ANTHROPIC_API_KEY?.trim()),
-                            modeloClaude: cfg?.modeloClaude ?? "claude-sonnet-4-20250514",
-                            relatorioSemanalAtivo: cfg?.relatorioSemanalAtivo ?? true,
-                            diaSemanaRelatorio: cfg?.diaSemanaRelatorio ?? 1,
-                            relatorioMensalAtivo: cfg?.relatorioMensalAtivo ?? true,
-                            diaMesRelatorio: cfg?.diaMesRelatorio ?? 1,
-                            horaRelatorio: cfg?.horaRelatorio ?? 8,
-                            alertasImediatosAtivos: cfg?.alertasImediatosAtivos ?? true,
-                            limiarInadimplenciaPct: cfg?.limiarInadimplenciaPct ?? 20,
-                            canalRelatorio: cfg?.canalRelatorio ?? "WHATSAPP",
-                            destinatariosWhatsappRelatorio: (cfg?.destinatariosWhatsappRelatorio ?? []).join("\n"),
-                            destinatariosEmailRelatorio: (cfg?.destinatariosEmailRelatorio ?? []).join("\n"),
-                            temChaveEmailPropria: Boolean(cfg?.resendApiKey),
-                            chaveEmailMascarada: mascarar(decifrar(cfg?.resendApiKey ?? null)),
-                            emailRemetente: cfg?.emailRemetente ?? "",
-                          }}
-                        />
-                      </div>
-                    </details>
-
-                    {/* Gavetas de gestão de credenciais e WhatsApp */}
-                    <div className="grid gap-3 lg:grid-cols-2">
-                      <RedefinirAdminForm
-                        acao={redefinirAdminCentro.bind(null, c.id)}
-                        emailPadrao={adminPrincipal?.email ?? `admin@${c.slug}.ao`}
-                        nomePadrao={adminPrincipal?.nome ?? `Admin ${c.nome}`}
-                      />
-                      <ConfigWhatsappCentroSuperAdminForm
-                        acao={guardarWhatsappCentroSuperAdmin.bind(null, c.id)}
-                        modoAtual={modoWa}
-                        instanciaAtual={instWa}
-                        urlAtual={cfg?.evolutionUrl ?? ""}
-                        chaveMascarada={mascarar(decifrar(cfg?.evolutionApiKey))}
-                        temGlobal={temGlobal}
-                        urlWebhook={cfg ? `${baseApp}/api/webhooks/evolution/${cfg.webhookToken}` : undefined}
-                      />
-                    </div>
-                  </div>
-                </CentroPastaExpansivel>
+                  previewPapel={`/p/${c.slug} · ${c._count.formandos} formando(s) · ${ativos} equipa · ${c.turmas.length} turma(s)`}
+                  titulo={c.nome}
+                  subtitulo={
+                    c.renovacaoEm
+                      ? `Renovação: ${formatData(c.renovacaoEm)}${sub.diasRestantes !== null ? ` (${sub.diasRestantes}d)` : ""}`
+                      : `Criado em ${formatData(c.createdAt)} · ${modulosAtivos.length > 0 ? modulosAtivos.join(" · ") : "Plano base"}`
+                  }
+                  progressoPct={pctUsoFormandos}
+                  rodapeEsquerda={
+                    <span>
+                      {c._count.formandos}
+                      {c.limiteFormandos ? `/${c.limiteFormandos}` : ""} formandos · {c.turmas.length} turmas
+                    </span>
+                  }
+                  rodapeDireita={`${formatKz(c.valorMensalCentimos)}/mês`}
+                />
               );
             })}
           </GrelhaProgressiva>
