@@ -18,7 +18,7 @@ const VARIANTES = {
 type Variante = keyof typeof VARIANTES;
 
 const baseBotao =
-  "inline-flex items-center justify-center gap-2 rounded-full px-4 min-h-10 text-sm font-medium transition-all duration-200 ease-out active:scale-[0.98] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none cursor-pointer";
+  "inline-flex items-center justify-center gap-2 rounded-full px-4 min-h-10 text-sm font-medium transition-[transform,background-color,border-color,color,box-shadow,opacity] duration-200 ease-out active:scale-[0.98] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none cursor-pointer";
 
 function extrairTextoNodo(nodo: ReactNode): string {
   if (typeof nodo === "string" || typeof nodo === "number") return String(nodo);
@@ -117,7 +117,7 @@ export function LinkButton({
 }
 
 const baseInput =
-  "block w-full rounded-full border border-zinc-200/60 bg-[#F4F3EE]/85 px-4 min-h-11 text-base sm:text-sm text-zinc-900 transition-all duration-200 placeholder:text-zinc-400 hover:border-zinc-300/80 hover:bg-[#EFECE4]/85 focus:border-[#FBD34D] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#FBD34D]/25 disabled:cursor-not-allowed disabled:bg-zinc-100/80 disabled:text-zinc-400";
+  "block w-full rounded-full border border-zinc-200/60 bg-[#F4F3EE]/85 px-4 min-h-11 text-base sm:text-sm text-zinc-900 transition-[border-color,background-color,box-shadow,color] duration-200 placeholder:text-zinc-400 hover:border-zinc-300/80 hover:bg-[#EFECE4]/85 focus:border-[#FBD34D] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#FBD34D]/25 disabled:cursor-not-allowed disabled:bg-zinc-100/80 disabled:text-zinc-400";
 
 export function Input({ className, ...p }: ComponentProps<"input">) {
   return <input className={cn(baseInput, className)} {...p} />;
@@ -256,6 +256,7 @@ export function Alerta({ tipo = "erro", children }: { tipo?: "erro" | "sucesso" 
       role={tipo === "erro" ? "alert" : "status"}
       className={cn(
         "anim-enter flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-xs leading-relaxed shadow-[0_2px_12px_-4px_rgba(28,29,33,0.06)] sm:text-sm",
+        tipo === "erro" && "alerta-erro-anim",
         cfg.caixa,
       )}
     >

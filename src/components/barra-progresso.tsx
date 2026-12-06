@@ -10,31 +10,36 @@ function ControladorProgresso() {
   const chaveRota = `${pathname}?${searchParams?.toString() ?? ""}`;
 
   const [ativo, setAtivo] = useState(false);
+  const [concluindo, setConcluindo] = useState(false);
   const [progresso, setProgresso] = useState(0);
   const [mostrarPilula, setMostrarPilula] = useState(false);
   const rotaAnterior = useRef(chaveRota);
   const timerPilula = useRef<number | null>(null);
   const timerPassos = useRef<number | null>(null);
   const timerSeguranca = useRef<number | null>(null);
+  const timerSaida = useRef<number | null>(null);
 
   function limparTimers() {
     if (timerPilula.current) window.clearTimeout(timerPilula.current);
     if (timerPassos.current) window.clearInterval(timerPassos.current);
     if (timerSeguranca.current) window.clearTimeout(timerSeguranca.current);
+    if (timerSaida.current) window.clearTimeout(timerSaida.current);
     timerPilula.current = null;
     timerPassos.current = null;
     timerSeguranca.current = null;
+    timerSaida.current = null;
   }
 
   function iniciar() {
     limparTimers();
+    setConcluindo(false);
     setAtivo(true);
     setProgresso(18);
     timerPilula.current = window.setTimeout(() => {
       setMostrarPilula(true);
-    }, 140);
+    }, 160);
     timerPassos.current = window.setInterval(() => {
-      setProgresso((atual) => (atual < 84 ? atual + Math.max(2, (88 - atual) * 0.16) : atual));
+      setProgresso((atual) => (atual < 86 ? atual + Math.max(2, (90 - atual) * 0.16) : atual));
     }, 180);
     timerSeguranca.current = window.setTimeout(() => {
       concluir();
@@ -45,8 +50,10 @@ function ControladorProgresso() {
     limparTimers();
     setProgresso(100);
     setMostrarPilula(false);
-    window.setTimeout(() => {
+    setConcluindo(true);
+    timerSaida.current = window.setTimeout(() => {
       setAtivo(false);
+      setConcluindo(false);
       setProgresso(0);
     }, 240);
   }
@@ -83,7 +90,6 @@ function ControladorProgresso() {
 
     function aoSubmeter() {
       iniciar();
-      // Caso a submissão termine sem mudança de rota (ex.: erro de validação ou ação inline), recolhe suavemente
       if (timerSeguranca.current) window.clearTimeout(timerSeguranca.current);
       timerSeguranca.current = window.setTimeout(() => {
         concluir();
@@ -103,12 +109,17 @@ function ControladorProgresso() {
   if (!ativo) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[100] print:hidden" aria-hidden="true">
-      {/* Barra superior contínua de progresso */}
-      <div className="h-1 w-full bg-[#1C1D21]/10">
+    <div
+      className={`pointer-events-none fixed inset-x-0 top-0 z-[100] transition-opacity duration-200 print:hidden ${
+        concluindo ? "opacity-0" : "opacity-100"
+      }`}
+      aria-hidden="true"
+    >
+      {/* Barra superior contínua GPU-composited via scaleX (zero layout thrashing) */}
+      <div className="h-[3px] w-full bg-[#1C1D21]/10">
         <div
-          style={{ width: `${progresso}%` }}
-          className="h-full bg-gradient-to-r from-[#1C1D21] via-[#FBD34D] to-[#FBD34D] shadow-[0_0_12px_rgba(251,211,77,0.85)] transition-[width] duration-200 ease-out"
+          style={{ transform: `scaleX(${Math.max(0.04, progresso / 100)})` }}
+          className="h-full w-full origin-left bg-gradient-to-r from-[#1C1D21] via-[#FBD34D] to-[#FBD34D] shadow-[0_0_10px_rgba(251,211,77,0.85)] transition-transform duration-200 ease-out"
         />
       </div>
 

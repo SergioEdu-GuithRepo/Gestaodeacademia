@@ -20,6 +20,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LazyViewport } from "@/components/motion";
 import { Card } from "@/components/ui";
 import { NOMES_CATEGORIA } from "@/lib/catalogo";
 import { dataSimples, diaLocal, formatData } from "@/lib/datas";
@@ -472,7 +473,7 @@ export default async function LandingCentroPage({ params, searchParams }: Props)
               </p>
             </Card>
           ) : (
-            <div className={gridCursosClass}>
+            <div className={`stagger-grid ${gridCursosClass}`}>
               {formacoes.map((f) => {
                 const { precoMinimo, aPartirDe } = rotuloPrecoFormacao(
                   f.preco,
@@ -637,46 +638,48 @@ export default async function LandingCentroPage({ params, searchParams }: Props)
           </div>
         </section>
 
-        {/* Secção 4: Depoimentos */}
-        <section id="depoimentos" className="scroll-mt-24 space-y-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold tracking-widest text-zinc-400 uppercase">Testemunhos</p>
-            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#1C1D21] sm:text-3xl">
-              O Que Dizem os Nossos Formandos
-            </h2>
-          </div>
+        {/* Secção 4: Depoimentos (carregamento lazy ao aproximar do ecrã) */}
+        <LazyViewport minHeight={260}>
+          <section id="depoimentos" className="scroll-mt-24 space-y-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-bold tracking-widest text-zinc-400 uppercase">Testemunhos</p>
+              <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#1C1D21] sm:text-3xl">
+                O Que Dizem os Nossos Formandos
+              </h2>
+            </div>
 
-          <div className="grid gap-5 md:grid-cols-3">
-            {depoimentos.map((d, idx) => (
-              <div
-                key={idx}
-                className="flex flex-col justify-between rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-2xs"
-              >
-                <div>
-                  <Quote className="size-6 text-[#FBD34D]" aria-hidden />
-                  <p className="mt-3 text-sm leading-relaxed text-zinc-600">&ldquo;{d.texto}&rdquo;</p>
-                </div>
+            <div className="stagger-grid grid gap-5 md:grid-cols-3">
+              {depoimentos.map((d, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-col justify-between rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-2xs"
+                >
+                  <div>
+                    <Quote className="size-6 text-[#FBD34D]" aria-hidden />
+                    <p className="mt-3 text-sm leading-relaxed text-zinc-600">&ldquo;{d.texto}&rdquo;</p>
+                  </div>
 
-                <div className="mt-6 flex items-center justify-between gap-3 border-t border-zinc-100 pt-4">
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#1C1D21] text-xs font-bold text-[#FBD34D]">
-                      {d.iniciais}
-                    </span>
-                    <div>
-                      <div className="text-xs font-bold text-[#1C1D21]">{d.autor}</div>
-                      <div className="text-[11px] text-zinc-400">{d.papel}</div>
+                  <div className="mt-6 flex items-center justify-between gap-3 border-t border-zinc-100 pt-4">
+                    <div className="flex items-center gap-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#1C1D21] text-xs font-bold text-[#FBD34D]">
+                        {d.iniciais}
+                      </span>
+                      <div>
+                        <div className="text-xs font-bold text-[#1C1D21]">{d.autor}</div>
+                        <div className="text-[11px] text-zinc-400">{d.papel}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-0.5 text-[#FBD34D]">
+                      {Array.from({ length: d.nota }).map((_, i) => (
+                        <Star key={i} className="size-3.5 fill-current" aria-hidden />
+                      ))}
                     </div>
                   </div>
-                  <div className="flex items-center gap-0.5 text-[#FBD34D]">
-                    {Array.from({ length: d.nota }).map((_, i) => (
-                      <Star key={i} className="size-3.5 fill-current" aria-hidden />
-                    ))}
-                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+        </LazyViewport>
 
         {/* Secção 5: Banner CTA Final */}
         <section className="rounded-[2rem] bg-[#FBD34D] px-6 py-8 text-[#1C1D21] shadow-md sm:flex sm:items-center sm:justify-between sm:gap-8 sm:px-10 sm:py-10">

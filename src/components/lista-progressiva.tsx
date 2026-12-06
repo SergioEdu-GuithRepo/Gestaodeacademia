@@ -78,14 +78,14 @@ export function GrelhaProgressiva({
 
   return (
     <div className="space-y-4">
-      <div className={className}>{itens.slice(0, mostrados)}</div>
+      <div className={`stagger-grid ${className}`}>{itens.slice(0, mostrados)}</div>
       {total > passo && (
         <div className="flex flex-wrap items-center justify-center gap-2 pt-1 print:hidden">
           {restam > 0 && (
             <button
               type="button"
               onClick={() => setVisiveis((v) => Math.min(total, v + passo))}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200/90 bg-white px-4 text-xs font-semibold text-[#1C1D21] shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#FBD34D] hover:bg-[#FBD34D] hover:shadow-xs active:scale-[0.98]"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200/90 bg-white px-4 text-xs font-semibold text-[#1C1D21] shadow-2xs transition-[transform,background-color,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[#FBD34D] hover:bg-[#FBD34D] hover:shadow-xs active:scale-[0.98]"
             >
               <ChevronDown className="size-3.5" aria-hidden />
               Ver mais {Math.min(passo, restam)} {labelItem ? `${labelItem} ` : ""}({mostrados} de {total})
@@ -95,7 +95,7 @@ export function GrelhaProgressiva({
             <button
               type="button"
               onClick={() => setVisiveis(passo)}
-              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-medium text-zinc-500 transition-all duration-200 hover:bg-zinc-100 hover:text-[#1C1D21] active:scale-[0.98]"
+              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-medium text-zinc-500 transition-[transform,background-color,color] duration-200 hover:bg-zinc-100 hover:text-[#1C1D21] active:scale-[0.98]"
             >
               <ChevronUp className="size-3.5" aria-hidden />
               Recolher

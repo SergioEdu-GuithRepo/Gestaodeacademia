@@ -1,8 +1,9 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { cn } from "@/lib/utils";
 import { Button } from "./ui";
 
 export function ModalConfirmacao({
@@ -26,6 +27,18 @@ export function ModalConfirmacao({
   aoConfirmar: () => void;
   aoCancelar: () => void;
 }) {
+  const [montado, setMontado] = useState(aberto);
+
+  useEffect(() => {
+    if (aberto) {
+      setMontado(true);
+      return;
+    }
+    if (!montado) return;
+    const t = window.setTimeout(() => setMontado(false), 185);
+    return () => window.clearTimeout(t);
+  }, [aberto, montado]);
+
   useEffect(() => {
     if (!aberto) return;
     function aoTeclar(ev: KeyboardEvent) {
@@ -35,23 +48,34 @@ export function ModalConfirmacao({
     return () => window.removeEventListener("keydown", aoTeclar);
   }, [aberto, pendente, aoCancelar]);
 
-  if (!aberto || typeof document === "undefined") return null;
+  if (!montado || typeof document === "undefined") return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className={cn(
+        "fixed inset-0 z-50 flex items-center justify-center p-4",
+        !aberto && "pointer-events-none",
+      )}
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-conf-titulo"
     >
       <div
-        className="modal-backdrop fixed inset-0 bg-[#1C1D21]/40 backdrop-blur-xs"
+        className={cn(
+          "fixed inset-0 bg-[#1C1D21]/40 backdrop-blur-xs",
+          aberto ? "modal-backdrop" : "modal-backdrop-exit",
+        )}
         onClick={() => {
-          if (!pendente) aoCancelar();
+          if (!pendente && aberto) aoCancelar();
         }}
         aria-hidden
       />
-      <div className="modal-painel relative z-10 w-full max-w-md rounded-3xl border border-zinc-200/80 bg-white p-6 text-left shadow-2xl">
+      <div
+        className={cn(
+          "relative z-10 w-full max-w-md rounded-3xl border border-zinc-200/80 bg-white p-6 text-left shadow-2xl",
+          aberto ? "modal-painel" : "modal-painel-exit",
+        )}
+      >
         <div className="flex items-start gap-4">
           <div
             className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${

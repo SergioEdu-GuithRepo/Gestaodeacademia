@@ -29,6 +29,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { sair } from "@/app/login/actions";
 import { cn } from "@/lib/utils";
+import { TransicaoPagina } from "./motion";
 import { PesquisaRapida } from "./pesquisa-rapida";
 
 const ICONES = {
@@ -91,8 +92,22 @@ export function Shell({
   children: React.ReactNode;
 }) {
   const [aberto, setAberto] = useState(false);
+  const [gavetaMontada, setGavetaMontada] = useState(false);
   const pathname = usePathname();
-  useEffect(() => setAberto(false), [pathname]);
+
+  useEffect(() => {
+    setAberto(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (aberto) {
+      setGavetaMontada(true);
+      return;
+    }
+    if (!gavetaMontada) return;
+    const t = window.setTimeout(() => setGavetaMontada(false), 210);
+    return () => window.clearTimeout(t);
+  }, [aberto, gavetaMontada]);
 
   const iniciais = iniciaisNome(utilizador);
   const compacto = itens.length > 9;
@@ -190,15 +205,23 @@ export function Shell({
         {rodape}
       </aside>
 
-      {/* Gaveta telemóvel */}
-      {aberto && (
+      {/* Gaveta telemóvel com entrada e saída suaves */}
+      {gavetaMontada && (
         <div className="fixed inset-0 z-40 lg:hidden print:hidden">
           <div
-            className="modal-backdrop absolute inset-0 bg-zinc-900/40 backdrop-blur-xs"
+            className={cn(
+              "absolute inset-0 bg-zinc-900/40 backdrop-blur-xs",
+              aberto ? "modal-backdrop" : "modal-backdrop-exit pointer-events-none",
+            )}
             onClick={() => setAberto(false)}
             aria-hidden
           />
-          <aside className="anim-enter absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl">
+          <aside
+            className={cn(
+              "absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl",
+              aberto ? "gaveta-painel" : "gaveta-painel-exit pointer-events-none",
+            )}
+          >
             <div className="flex h-18 items-center justify-between px-5">
               <span className="truncate font-bold text-zinc-900">{centro}</span>
               <button
@@ -266,8 +289,8 @@ export function Shell({
         </div>
       </header>
 
-      <main className="anim-enter mx-auto max-w-[1400px] px-4 pb-10 sm:px-8">
-        {children}
+      <main className="mx-auto max-w-[1400px] px-4 pb-10 sm:px-8">
+        <TransicaoPagina>{children}</TransicaoPagina>
       </main>
     </div>
   );

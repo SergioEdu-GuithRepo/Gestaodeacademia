@@ -114,11 +114,24 @@ export function PesquisaRapida() {
         <ul
           id={listaId}
           role="listbox"
-          className="absolute inset-x-0 top-full mt-2 max-h-[70vh] overflow-y-auto rounded-3xl border border-zinc-200/70 bg-white p-2 shadow-xl"
+          className="anim-enter absolute inset-x-0 top-full mt-2 max-h-[70vh] overflow-y-auto rounded-3xl border border-zinc-200/70 bg-white p-2 shadow-xl"
         >
-          {resultados.length === 0 && (
+          {aCarregar && resultados.length === 0 && (
+            <li className="space-y-2 p-2" aria-busy="true">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF9F5] px-3.5 py-2.5">
+                  <div className="space-y-1.5">
+                    <div className="skeleton-editorial h-3.5 w-36 rounded-full" />
+                    <div className="skeleton-editorial h-2.5 w-24 rounded-full" />
+                  </div>
+                  <div className="skeleton-editorial h-5 w-16 rounded-full" />
+                </div>
+              ))}
+            </li>
+          )}
+          {!aCarregar && resultados.length === 0 && (
             <li className="px-4 py-5 text-center text-sm text-zinc-400">
-              {aCarregar ? "A pesquisar…" : "Nenhum formando encontrado."}
+              Nenhum formando encontrado.
             </li>
           )}
           {resultados.map((r, i) => (

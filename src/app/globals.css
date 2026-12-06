@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Paleta editorial quente (inspirada nas referências: Charcoal + Warm Gold + Ivory) */
+/* Paleta editorial quente (Charcoal + Warm Gold + Ivory) + tokens de Motion Principles */
 @theme {
   --color-marca-50: #fef9e7;
   --color-marca-100: #fdefb8;
@@ -9,6 +9,16 @@
   --color-marca-600: #1c1d21;
   --color-marca-700: #111215;
   --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-micro: 120ms;
+  --dur-exit: 170ms;
+  --dur-enter: 260ms;
+  --dur-page: 300ms;
 }
 
 html {
@@ -24,7 +34,7 @@ body {
   @apply antialiased selection:bg-[#FBD34D] selection:text-[#1C1D21];
 }
 
-/* Padrão tracejado diagonal usado nas barras de progresso/pílulas das referências */
+/* Padrão tracejado diagonal usado nas barras de progresso/pílulas */
 .bg-hatched {
   background-color: #eceae2;
   background-image: repeating-linear-gradient(
@@ -35,7 +45,7 @@ body {
     transparent 7px
   );
   background-size: 20px 20px;
-  transition: background-position 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-position 0.45s var(--ease-editorial);
 }
 
 .card-editorial:hover .bg-hatched {
@@ -54,13 +64,13 @@ body {
   border-color: #cbd5e1;
 }
 
-/* Animação de processamento em botões (shimmer editorial + opacidade firme em vez de cinzento apagado) */
-@keyframes btn-shimmer {
+/* ── Shimmer GPU-composited (transform translateX em vez de background-position) ── */
+@keyframes shimmer-sweep {
   0% {
-    background-position: 200% 0;
+    transform: translateX(-100%);
   }
   100% {
-    background-position: -200% 0;
+    transform: translateX(100%);
   }
 }
 
@@ -75,150 +85,281 @@ body {
   inset: 0;
   background-image: linear-gradient(
     110deg,
-    transparent 25%,
-    rgba(251, 211, 77, 0.18) 50%,
-    transparent 75%
+    transparent 20%,
+    rgba(251, 211, 77, 0.24) 50%,
+    transparent 80%
   );
-  background-size: 200% 100%;
-  animation: btn-shimmer 1.8s infinite linear;
+  transform: translateX(-100%);
+  animation: shimmer-sweep 1.5s var(--ease-enter) infinite;
   pointer-events: none;
 }
 
-/* Shimmer editorial para esqueletos de carregamento de página */
-@keyframes skeleton-wave {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
+.skeleton-editorial {
+  position: relative;
+  overflow: hidden;
+  background-color: #eae7de;
 }
 
-.skeleton-editorial {
-  background-color: #eceae2;
+.skeleton-editorial::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background-image: linear-gradient(
     90deg,
-    #eceae2 0%,
-    #faf9f5 50%,
-    #eceae2 100%
+    transparent 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    transparent 100%
   );
-  background-size: 200% 100%;
-  animation: skeleton-wave 1.6s ease-in-out infinite;
+  transform: translateX(-100%);
+  animation: shimmer-sweep 1.5s ease-in-out infinite;
+  pointer-events: none;
 }
 
-/* Animação declarativa de entrada (@starting-style) para secções, cartões, linhas e modais */
+.skeleton-escuro {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.skeleton-escuro::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(251, 211, 77, 0.14) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: shimmer-sweep 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* ── Entrada de páginas, secções, cartões e cascata (stagger) ── */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pagina-enter {
+  animation: page-in var(--dur-page) var(--ease-enter) both;
+}
+
 .anim-enter {
   opacity: 1;
-  translate: 0 0;
+  transform: translateY(0);
   transition:
-    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    translate 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity var(--dur-enter) var(--ease-enter),
+    transform var(--dur-enter) var(--ease-enter);
 
   @starting-style {
     opacity: 0;
-    translate: 0 0.5rem;
+    transform: translateY(6px);
   }
 }
 
 .card-editorial {
   opacity: 1;
-  translate: 0 0;
+  transform: translateY(0);
   transition:
-    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    translate 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.22s ease,
-    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity var(--dur-enter) var(--ease-editorial),
+    transform var(--dur-enter) var(--ease-editorial),
+    border-color 200ms ease,
+    box-shadow 220ms var(--ease-editorial);
 
   @starting-style {
     opacity: 0;
-    translate: 0 0.35rem;
+    transform: translateY(6px);
   }
 }
 
+/* Cascata subtil para grelhas de pastas e cartões (limitada aos primeiros 9 itens) */
+@keyframes stagger-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.stagger-grid > * {
+  animation: stagger-item-in 280ms var(--ease-enter) both;
+}
+
+.stagger-grid > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-grid > *:nth-child(2) { animation-delay: 35ms; }
+.stagger-grid > *:nth-child(3) { animation-delay: 70ms; }
+.stagger-grid > *:nth-child(4) { animation-delay: 105ms; }
+.stagger-grid > *:nth-child(5) { animation-delay: 140ms; }
+.stagger-grid > *:nth-child(6) { animation-delay: 175ms; }
+.stagger-grid > *:nth-child(7) { animation-delay: 205ms; }
+.stagger-grid > *:nth-child(8) { animation-delay: 235ms; }
+.stagger-grid > *:nth-child(9) { animation-delay: 265ms; }
+.stagger-grid > *:nth-child(n + 10) { animation-delay: 0ms; animation-duration: 220ms; }
+
+/* ── Barras de progresso com preenchimento GPU-composited (scaleX) ── */
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.barra-fill-anim {
+  transform-origin: left center;
+  animation: bar-grow 520ms var(--ease-editorial) both;
+}
+
+/* ── Modais e Gavetas: Entrada decelerada + Saída acelerada (Enter > Exit) ── */
 .modal-backdrop {
   opacity: 1;
-  transition: opacity 0.2s ease-out;
+  transition: opacity 200ms var(--ease-enter);
 
   @starting-style {
     opacity: 0;
   }
+}
+
+.modal-backdrop-exit {
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-exit);
 }
 
 .modal-painel {
   opacity: 1;
-  translate: 0 0;
-  scale: 1;
+  transform: translateY(0) scale(1);
   transition:
-    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    translate 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    scale 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 240ms var(--ease-editorial),
+    transform 240ms var(--ease-editorial);
 
   @starting-style {
     opacity: 0;
-    translate: 0 0.5rem;
-    scale: 0.97;
+    transform: translateY(10px) scale(0.97);
   }
 }
 
-/* Micro-interação suave em linhas de tabelas e secções expansíveis (<details>) */
+.modal-painel-exit {
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+  transition:
+    opacity var(--dur-exit) var(--ease-exit),
+    transform var(--dur-exit) var(--ease-exit);
+}
+
+.gaveta-painel {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 240ms var(--ease-enter),
+    transform 260ms var(--ease-editorial);
+
+  @starting-style {
+    opacity: 0.4;
+    transform: translateX(-100%);
+  }
+}
+
+.gaveta-painel-exit {
+  opacity: 0.3;
+  transform: translateX(-100%);
+  transition:
+    opacity var(--dur-exit) var(--ease-exit),
+    transform 200ms var(--ease-exit);
+}
+
+/* ── Feedback de erro (oscilação subtil, 2 ciclos, 320ms) ── */
+@keyframes alerta-shake {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-4px); }
+  48% { transform: translateX(4px); }
+  74% { transform: translateX(-2px); }
+}
+
+.alerta-erro-anim {
+  animation: alerta-shake 320ms var(--ease-enter) both;
+}
+
+/* ── Micro-interação suave em linhas de tabelas e secções expansíveis (<details>) ── */
 tbody tr {
   opacity: 1;
-  translate: 0 0;
+  transform: translateY(0);
   transition:
-    background-color 0.18s ease,
-    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    translate 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 160ms ease,
+    opacity 220ms var(--ease-enter),
+    transform 220ms var(--ease-enter);
 
   @starting-style {
     opacity: 0;
-    translate: 0 0.25rem;
+    transform: translateY(4px);
   }
 }
 
 details > summary {
   transition:
-    background-color 0.18s ease,
-    color 0.18s ease;
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
 details[open] > :not(summary) {
   opacity: 1;
-  translate: 0 0;
+  transform: translateY(0);
   transition:
-    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    translate 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 220ms var(--ease-enter),
+    transform 220ms var(--ease-enter);
 
   @starting-style {
     opacity: 0;
-    translate: 0 -0.25rem;
+    transform: translateY(-4px);
   }
 }
 
-/* Respeito integral pela preferência de movimento reduzido do sistema */
+/* ── Respeito integral pela preferência de movimento reduzido do sistema ── */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
+  .pagina-enter,
+  .stagger-grid > *,
+  .barra-fill-anim,
+  .alerta-erro-anim {
+    animation: none !important;
+  }
+
   .anim-enter,
   .card-editorial,
   .modal-backdrop,
+  .modal-backdrop-exit,
   .modal-painel,
+  .modal-painel-exit,
+  .gaveta-painel,
+  .gaveta-painel-exit,
   tbody tr,
   details[open] > :not(summary) {
-    transition-duration: 0.1s;
-    translate: none !important;
-    scale: none !important;
+    transition-duration: 80ms !important;
+    transform: none !important;
 
     @starting-style {
-      translate: none !important;
-      scale: none !important;
+      transform: none !important;
     }
   }
 
   .btn-processando::after,
-  .skeleton-editorial {
-    animation: none;
+  .skeleton-editorial::after,
+  .skeleton-escuro::after {
+    animation: none !important;
   }
 
   .card-editorial:hover .bg-hatched {

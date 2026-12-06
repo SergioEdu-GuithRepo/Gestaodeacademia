@@ -187,7 +187,7 @@ export function GuiaInterativo({
           </button>
         </div>
       ) : (
-        <div className="grid items-start gap-5 md:grid-cols-2">
+        <div className="stagger-grid grid items-start gap-5 md:grid-cols-2">
           {etapasFiltradas.map((etapa) => {
             const eProxima = etapa.num === proximaEtapaNum && !etapa.pronto && !etapa.bloqueadoPlano;
             const aberta = Boolean(abertas[etapa.num]);

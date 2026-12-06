@@ -100,7 +100,7 @@ export function PastaCard({
       {/* Costas da pasta + folhas de papel a espreitar */}
       <div
         className={cn(
-          "relative rounded-[24px] rounded-tl-none pt-3 shadow-[0_6px_22px_-10px_rgba(28,29,33,0.14)] transition-all duration-300 group-hover:shadow-[0_18px_36px_-14px_rgba(28,29,33,0.22)]",
+          "relative rounded-[24px] rounded-tl-none pt-3 shadow-[0_6px_22px_-10px_rgba(28,29,33,0.14)] transition-[background-color,box-shadow] duration-300 group-hover:shadow-[0_18px_36px_-14px_rgba(28,29,33,0.22)]",
           corCostas,
         )}
       >
@@ -125,7 +125,7 @@ export function PastaCard({
         {/* Bolso frontal tátil da pasta */}
         <div
           className={cn(
-            "relative flex min-h-[158px] flex-col justify-between rounded-[22px] border p-5 transition-all duration-300",
+            "relative flex min-h-[158px] flex-col justify-between rounded-[22px] border p-5 transition-[border-color,background-color,color] duration-300",
             corBolso,
           )}
         >
@@ -222,10 +222,10 @@ export function PastaCard({
               >
                 <div
                   className={cn(
-                    "h-full rounded-full transition-all duration-500",
+                    "barra-fill-anim h-full w-full rounded-full",
                     isCarvao ? "bg-[#FBD34D]" : "bg-[#1C1D21]",
                   )}
-                  style={{ width: `${Math.max(4, Math.min(100, progressoPct))}%` }}
+                  style={{ transform: `scaleX(${Math.max(0.04, Math.min(1, progressoPct / 100))})` }}
                 />
               </div>
             )}
@@ -304,7 +304,7 @@ export function PastaCaixa({
 
       <div
         className={cn(
-          "relative rounded-[24px] rounded-tl-none pt-3 shadow-[0_6px_22px_-10px_rgba(28,29,33,0.14)] transition-all duration-300 group-hover:shadow-[0_16px_32px_-14px_rgba(28,29,33,0.2)]",
+          "relative rounded-[24px] rounded-tl-none pt-3 shadow-[0_6px_22px_-10px_rgba(28,29,33,0.14)] transition-[background-color,box-shadow] duration-300 group-hover:shadow-[0_16px_32px_-14px_rgba(28,29,33,0.2)]",
           corCostas,
         )}
       >
@@ -325,7 +325,7 @@ export function PastaCaixa({
 
         <div
           className={cn(
-            "relative flex flex-col justify-between rounded-[22px] border p-5 transition-all duration-300",
+            "relative flex flex-col justify-between rounded-[22px] border p-5 transition-[border-color,background-color,color] duration-300",
             corBolso,
           )}
         >
