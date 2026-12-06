@@ -112,11 +112,11 @@ export default async function FormacoesPage({ searchParams }: { searchParams: SP
               labelItem="formações"
               className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {formacoes.map((f, idx) => (
+              {formacoes.map((f) => (
                 <PastaCard
                   key={f.id}
                   href={`/formacoes/${f.id}`}
-                  variante={idx === 0 && f.ativa && !filtrado ? "ouro" : "perola"}
+                  variante={f.ativa ? "ouro" : "perola"}
                   inativo={!f.ativa}
                   etiquetaTopo={NOMES_CATEGORIA[f.categoria]}
                   badgeDireita={f.ativa ? <Badge cor="verde">Ativa</Badge> : <Badge cor="cinza">Inativa</Badge>}

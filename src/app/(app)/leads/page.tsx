@@ -315,7 +315,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           {leads.map((l) => (
             <PastaCaixa
               key={l.id}
-              variante={l.estado === "NOVO" ? "ouro" : "perola"}
+              variante={l.estado !== "PERDIDO" ? "ouro" : "perola"}
               inativo={l.estado === "PERDIDO"}
               previewPapel={`${l.formacao.nome}${l.turma ? ` · Turma ${l.turma.codigo}` : ""} · ${origemLead(l)}`}
             >

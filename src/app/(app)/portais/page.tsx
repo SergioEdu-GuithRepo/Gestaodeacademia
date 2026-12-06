@@ -225,7 +225,7 @@ export default async function PortaisHubPage({ searchParams }: Props) {
             </Card>
           ) : (
             <GrelhaProgressiva passo={9} labelItem="formadores" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {formadores.map((f, idx) => {
+              {formadores.map((f) => {
                 const totalSessoes = f.sessoes.length;
                 const realizadas = f.sessoes.filter((s) => s.estado === "REALIZADA").length;
                 const pctRealizadas = totalSessoes > 0 ? Math.round((realizadas / totalSessoes) * 100) : 0;
@@ -233,7 +233,7 @@ export default async function PortaisHubPage({ searchParams }: Props) {
                 return (
                   <PastaCaixa
                     key={f.id}
-                    variante={idx === 0 && f.ativo ? "ouro" : "perola"}
+                    variante={f.ativo ? "ouro" : "perola"}
                     inativo={!f.ativo}
                     previewPapel={`Portal do Formador · ${realizadas}/${totalSessoes} aula(s) realizadas`}
                   >
@@ -339,10 +339,10 @@ export default async function PortaisHubPage({ searchParams }: Props) {
             </Card>
           ) : (
             <GrelhaProgressiva passo={9} labelItem="formandos" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {formandos.map((f, idx) => (
+              {formandos.map((f) => (
                 <PastaCaixa
                   key={f.id}
-                  variante={idx === 0 ? "ouro" : "perola"}
+                  variante="ouro"
                   previewPapel={`Portal do Formando · ${f.profissao || `${f._count.matriculas} matrícula(s)`}`}
                 >
                   <div>

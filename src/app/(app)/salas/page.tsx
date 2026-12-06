@@ -67,7 +67,7 @@ export default async function SalasPage() {
               labelItem="salas"
               className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {salas.map((s, idx) => {
+              {salas.map((s) => {
                 const pctLotacao = s.capacidade ? Math.min(100, Math.round((s.capacidade * 100) / maxCap)) : 50;
                 const destino = editar ? `/salas/${s.id}` : `/agenda?vista=sala&id=${s.id}`;
 
@@ -75,7 +75,7 @@ export default async function SalasPage() {
                   <PastaCard
                     key={s.id}
                     href={destino}
-                    variante={idx === 0 && s.ativa ? "ouro" : "perola"}
+                    variante={s.ativa ? "ouro" : "perola"}
                     inativo={!s.ativa}
                     etiquetaTopo="Espaço de Formação"
                     badgeDireita={s.ativa ? <Badge cor="verde">Ativa</Badge> : <Badge cor="cinza">Inativa</Badge>}

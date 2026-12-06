@@ -294,7 +294,7 @@ export default async function PlataformaPage({
             className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3"
             labelItem="centros"
           >
-            {centros.map((c, idx) => {
+            {centros.map((c) => {
               const admins = c.utilizadores.filter((u) => u.perfil === "ADMIN");
               const ativos = c.utilizadores.filter((u) => u.ativo);
               const suspenso = ativos.length === 0 || c.estadoSubscricao === "SUSPENSA";
@@ -337,7 +337,6 @@ export default async function PlataformaPage({
                     ia: c.moduloIa,
                   }}
                   suspenso={suspenso}
-                  destaqueInicial={idx === 0}
                   acoesTopo={
                     <>
                       {!suspenso && (

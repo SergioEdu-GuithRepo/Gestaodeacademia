@@ -189,7 +189,8 @@ export function GuiaInterativo({
       ) : (
         <div className="stagger-grid grid items-start gap-5 md:grid-cols-2">
           {etapasFiltradas.map((etapa) => {
-            const eProxima = etapa.num === proximaEtapaNum && !etapa.pronto && !etapa.bloqueadoPlano;
+            const ativa = !etapa.bloqueadoPlano;
+            const eProxima = etapa.num === proximaEtapaNum && !etapa.pronto && ativa;
             const aberta = Boolean(abertas[etapa.num]);
             const subtarefasFeitas = etapa.subtarefas.filter((s) => s.feito).length;
             const pctSub = Math.round((subtarefasFeitas / Math.max(1, etapa.subtarefas.length)) * 100);
@@ -197,7 +198,7 @@ export function GuiaInterativo({
             return (
               <PastaCaixa
                 key={etapa.num}
-                variante={eProxima ? "ouro" : "perola"}
+                variante={ativa ? "ouro" : "perola"}
                 inativo={etapa.bloqueadoPlano}
                 previewPapel={etapa.previewPapel}
               >
@@ -208,11 +209,9 @@ export function GuiaInterativo({
                       <span
                         className={cn(
                           "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                          eProxima
+                          ativa
                             ? "bg-[#1C1D21] text-[#FBD34D]"
-                            : etapa.pronto
-                              ? "bg-[#1C1D21] text-[#FBD34D]"
-                              : "bg-[#EAE7DE] text-[#1C1D21]",
+                            : "bg-[#EAE7DE] text-[#1C1D21]",
                         )}
                       >
                         {etapa.num}
@@ -220,7 +219,7 @@ export function GuiaInterativo({
                       <span
                         className={cn(
                           "text-[10px] font-bold tracking-wider uppercase",
-                          eProxima ? "text-[#1C1D21]/75" : "text-zinc-500",
+                          ativa ? "text-[#1C1D21]/75" : "text-zinc-500",
                         )}
                       >
                         {etapa.pilar}
@@ -247,7 +246,7 @@ export function GuiaInterativo({
                   {/* Título e descrição curta */}
                   <div>
                     <h3 className="text-base font-bold tracking-tight text-[#1C1D21]">{etapa.titulo}</h3>
-                    <p className={cn("mt-1 text-xs leading-relaxed", eProxima ? "text-[#1C1D21]/80" : "text-zinc-500")}>
+                    <p className={cn("mt-1 text-xs leading-relaxed", ativa ? "text-[#1C1D21]/80" : "text-zinc-500")}>
                       {etapa.subtitulo}
                     </p>
                   </div>
@@ -257,12 +256,12 @@ export function GuiaInterativo({
                     <div
                       className={cn(
                         "h-1.5 w-full overflow-hidden rounded-full",
-                        eProxima ? "bg-[#1C1D21]/15" : "bg-zinc-200/80",
+                        ativa ? "bg-[#1C1D21]/15" : "bg-zinc-200/80",
                       )}
                     >
                       <div
                         className={cn(
-                          "h-full rounded-full transition-all duration-500",
+                          "barra-fill-anim h-full rounded-full",
                           etapa.pronto ? "bg-emerald-600" : "bg-[#1C1D21]",
                         )}
                         style={{ width: `${Math.max(6, pctSub)}%` }}
@@ -274,8 +273,8 @@ export function GuiaInterativo({
                   <div
                     className={cn(
                       "divide-y rounded-2xl border p-1.5",
-                      eProxima
-                        ? "divide-[#1C1D21]/10 border-[#1C1D21]/15 bg-white/75"
+                      ativa
+                        ? "divide-[#1C1D21]/10 border-[#1C1D21]/15 bg-white/80"
                         : "divide-zinc-200/70 border-zinc-200/70 bg-white/90",
                     )}
                   >
@@ -312,7 +311,7 @@ export function GuiaInterativo({
                     <div
                       className={cn(
                         "space-y-3 rounded-2xl border p-3.5 text-xs",
-                        eProxima
+                        ativa
                           ? "border-[#1C1D21]/15 bg-white/85"
                           : "border-zinc-200/80 bg-white",
                       )}
@@ -382,7 +381,7 @@ export function GuiaInterativo({
                       onClick={() => alternarDetalhe(etapa.num)}
                       className={cn(
                         "inline-flex h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors",
-                        eProxima
+                        ativa
                           ? "bg-[#1C1D21]/10 text-[#1C1D21] hover:bg-[#1C1D21]/15"
                           : "bg-white/80 text-zinc-600 ring-1 ring-zinc-200/80 hover:bg-white hover:text-[#1C1D21]",
                       )}

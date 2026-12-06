@@ -176,7 +176,7 @@ export default async function FormacaoPage({ params }: { params: Promise<{ id: s
               </Card>
             ) : (
               <GrelhaProgressiva passo={8} labelItem="turmas" className="grid gap-5 sm:grid-cols-2">
-                {formacao.turmas.map((t, idx) => {
+                {formacao.turmas.map((t) => {
                   const inscritos = t._count.matriculas;
                   const vagas = t.vagas ?? 0;
                   const pctOcupacao = vagas > 0 ? Math.min(100, Math.round((inscritos / vagas) * 100)) : undefined;
@@ -184,13 +184,13 @@ export default async function FormacaoPage({ params }: { params: Promise<{ id: s
                     ? `Início: ${formatData(dataSimples(diaLocal(t.sessoes[0].inicio)))}${t.sessoes[0].sala ? ` · ${t.sessoes[0].sala.nome}` : ""}`
                     : `${t._count.sessoes} sessão(ões) · datas por agendar`;
                   const avatares = t.matriculas.map((m) => iniciaisNome(m.formando.nome));
-                  const destaque = t.estado === "EM_CURSO" || (idx === 0 && t.estado === "PLANEADA");
+                  const ativa = t.estado === "EM_CURSO" || t.estado === "PLANEADA";
 
                   return (
                     <PastaCard
                       key={t.id}
                       href={`/turmas/${t.id}`}
-                      variante={destaque ? "ouro" : "perola"}
+                      variante={ativa ? "ouro" : "perola"}
                       inativo={t.estado === "CANCELADA"}
                       etiquetaTopo="Turma"
                       badgeDireita={

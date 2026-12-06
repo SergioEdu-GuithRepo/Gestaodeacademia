@@ -387,11 +387,11 @@ export default async function InteligenciaPage({
               labelItem="relatórios"
               className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {historico.map((rel, idx) => (
+              {historico.map((rel) => (
                 <PastaCard
                   key={rel.id}
                   href={`/inteligencia/${rel.id}`}
-                  variante={rel.tipo === "ALERTA_IMEDIATO" ? "carvao" : idx === 0 ? "ouro" : "perola"}
+                  variante={rel.tipo === "ALERTA_IMEDIATO" ? "carvao" : "ouro"}
                   etiquetaTopo={NOMES_TIPO_RELATORIO[rel.tipo]}
                   badgeDireita={
                     <span

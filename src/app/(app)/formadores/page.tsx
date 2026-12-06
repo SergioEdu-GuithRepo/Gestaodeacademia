@@ -167,7 +167,7 @@ export default async function FormadoresPage({ searchParams }: { searchParams: S
               labelItem="formadores"
               className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {formadores.map((f, idx) => {
+              {formadores.map((f) => {
                 const m = mediasAvaliacoes(f.avaliacoes);
                 const pctNota = m.geral !== null ? Math.min(100, Math.round((m.geral / 5) * 100)) : undefined;
                 const listaComp = f.competencias.map((c) => c.nome).join(" · ");
@@ -178,7 +178,7 @@ export default async function FormadoresPage({ searchParams }: { searchParams: S
                   <PastaCard
                     key={f.id}
                     href={`/formadores/${f.id}`}
-                    variante={idx === 0 && f.ativo && !filtrado ? "ouro" : "perola"}
+                    variante={f.ativo ? "ouro" : "perola"}
                     inativo={!f.ativo}
                     etiquetaTopo={f.ativo ? "Docente Ativo" : "Inativo"}
                     badgeDireita={

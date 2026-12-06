@@ -104,7 +104,6 @@ export default async function CampanhasPage() {
                   c.mesValidade && c.anoValidade
                     ? `${NOMES_MESES[c.mesValidade] ?? c.mesValidade}/${c.anoValidade}`
                     : "Contínua";
-                const vigente = campanhaVigenteNaData(c, agora);
                 const excedeuOrcamento = c.orcamentoMax !== null && descontoConsumido > c.orcamentoMax;
                 const pctOrcamento =
                   c.orcamentoMax !== null && c.orcamentoMax > 0n
@@ -118,7 +117,7 @@ export default async function CampanhasPage() {
                   <PastaCard
                     key={c.id}
                     href={`/campanhas/${c.id}`}
-                    variante={excedeuOrcamento ? "carvao" : vigente && c.estado === "ATIVA" ? "ouro" : "perola"}
+                    variante={excedeuOrcamento ? "carvao" : c.estado !== "ENCERRADA" ? "ouro" : "perola"}
                     inativo={c.estado === "ENCERRADA"}
                     etiquetaTopo={`${NOMES_TIPO_CAMPANHA[c.tipo]}${c.descontoPct > 0 ? ` · -${c.descontoPct}%` : ""}`}
                     badgeDireita={

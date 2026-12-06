@@ -30,7 +30,6 @@ export type CentroPastaProps = {
     ia: boolean;
   };
   suspenso: boolean;
-  destaqueInicial?: boolean;
   acoesTopo: ReactNode;
   children: ReactNode;
 };
@@ -51,13 +50,12 @@ export function CentroPastaExpansivel({
   turmasAtivas,
   modulos,
   suspenso,
-  destaqueInicial = false,
   acoesTopo,
   children,
 }: CentroPastaProps) {
   const [aberto, setAberto] = useState(false);
 
-  const variante = !suspenso && (aberto || destaqueInicial) ? "ouro" : "perola";
+  const variante = !suspenso ? "ouro" : "perola";
   const isOuro = variante === "ouro";
 
   const classeRenovacao =

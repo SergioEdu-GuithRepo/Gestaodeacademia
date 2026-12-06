@@ -281,7 +281,7 @@ export default async function FormandosPage({ searchParams }: { searchParams: Pr
         </Card>
       ) : (
         <GrelhaProgressiva passo={9} labelItem="formandos" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {linhas.map((f, idx) => {
+          {linhas.map((f) => {
             const emAtraso = f.m.resumo.parcelasEmAtraso > 0;
             const temDivida = f.m.resumo.divida > 0n;
             const pctInteresseCard = Math.max(12, Math.min(100, f.m.interesse.pontuacao));
@@ -289,7 +289,7 @@ export default async function FormandosPage({ searchParams }: { searchParams: Pr
             return (
               <PastaCaixa
                 key={f.id}
-                variante={idx === 0 && !emAtraso ? "ouro" : "perola"}
+                variante="ouro"
                 previewPapel={`${f.profissao ?? "Formando"} · ${f.m.formacoesCompradas} formação(ões) · Interesse ${f.m.interesse.pontuacao}/100`}
               >
                 <div>

@@ -140,7 +140,7 @@ export default async function TurmasPage({
               labelItem="turmas"
               className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
             >
-              {turmas.map((t, idx) => {
+              {turmas.map((t) => {
                 const inscritos = t._count.matriculas;
                 const vagas = t.vagas ?? 0;
                 const pctOcupacao = vagas > 0 ? Math.min(100, Math.round((inscritos / vagas) * 100)) : undefined;
@@ -149,14 +149,13 @@ export default async function TurmasPage({
                   ? `Próx. aula: ${formatDataHora(proxima.inicio)}${proxima.sala ? ` · ${proxima.sala.nome}` : ""}`
                   : `${t._count.sessoes} sessão(ões) planeadas`;
                 const avatares = t.matriculas.map((m) => iniciaisNome(m.formando.nome));
-                const destaque =
-                  t.estado === "EM_CURSO" || (totalEmCurso === 0 && idx === 0 && t.estado === "PLANEADA");
+                const ativa = t.estado === "EM_CURSO" || t.estado === "PLANEADA";
 
                 return (
                   <PastaCard
                     key={t.id}
                     href={`/turmas/${t.id}`}
-                    variante={destaque ? "ouro" : "perola"}
+                    variante={ativa ? "ouro" : "perola"}
                     inativo={t.estado === "CANCELADA"}
                     etiquetaTopo={t.codigo}
                     badgeDireita={<BadgeTurma estado={t.estado} />}
